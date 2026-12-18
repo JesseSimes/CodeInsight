@@ -1,14 +1,24 @@
 const { run } = require("../config/neo4j")
 
-// Difficulty-weighted score: easy 1, medium 2, hard 3.
+const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000
 const levelOf = (score) => score === 0 ? "none" : score < 4 ? "weak" : score < 10 ? "developing" : "strong"
 const isLow = (t) => !t || t.level === "none" || t.level === "weak"
 
+// Each solve is worth easy 1, medium 2, hard 3, halved for every year since it was
+// solved, so skills you stopped practicing fade. A solve without a date counts in full.
+const topicScore = (solves, now) => Math.round(10 * solves.reduce((sum, s) =>
+    sum + WEIGHT[s.difficulty] * (s.at ? 0.5 ** (Math.max(0, now - Date.parse(s.at)) / YEAR_MS) : 1), 0)) / 10
+
 // Pure part, kept separate so it can be tested without a database.
-// stats: [{ topic, easy, medium, hard }], prereqs: [[from, to]]
-const buildInsights = (stats, prereqs) => {
+// stats: [{ topic, solves: [{ difficulty, at }] }], prereqs: [[from, to]]
+const buildInsights = (stats, prereqs, now = Date.now()) => {
     const topics = stats
-        .map(s => { const score = s.easy + 2 * s.medium + 3 * s.hard; return { ...s, score, level: levelOf(score) } })
+        .map(({ topic, solves }) => {
+            const count = (d) => solves.filter(s => s.difficulty === d).length
+            const score = topicScore(solves, now)
+            return { topic, easy: count("Easy"), medium: count("Medium"), hard: count("Hard"), score, level: levelOf(score) }
+        })
         .sort((a, b) => b.score - a.score)
     const byName = Object.fromEntries(topics.map(t => [t.topic, t]))
 
@@ -48,13 +58,12 @@ const getInsights = async (userId) => {
     const [totals, stats, prereqs, activity] = await Promise.all([
         run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
             RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
+        // One entry per problem, dated by its first solve across the user's repos.
         run(`MATCH (t:Topic)
-            OPTIONAL MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem)-[:TAGGED]->(t)
-            WITH t, collect(DISTINCT p) AS ps
+            OPTIONAL MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem)-[:TAGGED]->(t)
+            WITH t, p, min(r.solvedAt) AS at
             RETURN t.name AS topic,
-                size([p IN ps WHERE p.difficulty = 'Easy']) AS easy,
-                size([p IN ps WHERE p.difficulty = 'Medium']) AS medium,
-                size([p IN ps WHERE p.difficulty = 'Hard']) AS hard`, { userId }),
+                collect(CASE WHEN p IS NULL THEN null ELSE {difficulty: p.difficulty, at: at} END) AS solves`, { userId }),
         run("MATCH (a:Topic)-[:PREREQUISITE_OF]->(b:Topic) RETURN a.name AS from, b.name AS to"),
         // A problem in two repos counts once, in the month it was first solved.
         run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL

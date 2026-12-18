@@ -42,14 +42,21 @@ test("a renamed folder keeps its old commit dates", () => {
     assert.deepStrictEqual([...s.dates].sort(), ["2025-01-10T04:30:00.000Z", "2025-02-10T10:00:00.000Z", "2026-06-01T10:00:00.000Z"])
 })
 
+// n easy, medium and hard solves of one topic, all solved at `at` (undated when omitted).
+const solves = (easy, medium, hard, at) => [
+    ...Array(easy).fill({ difficulty: "Easy", at }),
+    ...Array(medium).fill({ difficulty: "Medium", at }),
+    ...Array(hard).fill({ difficulty: "Hard", at }),
+]
+
 test("insights find strengths, weaknesses and the learning frontier", () => {
     const stats = [
-        { topic: "Array", easy: 5, medium: 4, hard: 1 },      // 16 strong
-        { topic: "Recursion", easy: 1, medium: 0, hard: 0 },  // 1 weak
-        { topic: "Memoization", easy: 0, medium: 0, hard: 0 },
-        { topic: "Dynamic Programming", easy: 0, medium: 1, hard: 0 }, // 2 weak
-        { topic: "Hash Table", easy: 3, medium: 0, hard: 0 },  // easy-only
-        { topic: "Dancing Links", easy: 0, medium: 0, hard: 1 }, // weak but not in the tree
+        { topic: "Array", solves: solves(5, 4, 1) },      // 16 strong
+        { topic: "Recursion", solves: solves(1, 0, 0) },  // 1 weak
+        { topic: "Memoization", solves: solves(0, 0, 0) },
+        { topic: "Dynamic Programming", solves: solves(0, 1, 0) }, // 2 weak
+        { topic: "Hash Table", solves: solves(3, 0, 0) },  // easy-only
+        { topic: "Dancing Links", solves: solves(0, 0, 1) }, // weak but not in the tree
     ]
     const prereqs = [["Array", "Dynamic Programming"], ["Array", "Hash Table"], ["Recursion", "Memoization"], ["Memoization", "Dynamic Programming"]]
     const r = buildInsights(stats, prereqs)
@@ -62,4 +69,21 @@ test("insights find strengths, weaknesses and the learning frontier", () => {
         { topic: "Hash Table", level: "weak", unlocks: [] },
     ])
     assert.ok(!r.topics.some(t => t.topic === "Memoization"))
+})
+
+test("old solves fade: the score halves every year", () => {
+    const now = Date.parse("2026-12-01T00:00:00Z")
+    const prereqs = [["Array", "Hash Table"]]
+    const at = (yearsAgo) => new Date(now - yearsAgo * 365 * 24 * 60 * 60 * 1000).toISOString()
+
+    const fresh = buildInsights([{ topic: "Array", solves: solves(5, 4, 1, at(0)) }], prereqs, now)
+    assert.strictEqual(fresh.topics[0].score, 16)
+    assert.deepStrictEqual(fresh.strengths.map(t => t.topic), ["Array"])
+
+    // The same 16 points solved two years ago are worth 4: no longer a strength.
+    const old = buildInsights([{ topic: "Array", solves: solves(5, 4, 1, at(2)) }], prereqs, now)
+    assert.strictEqual(old.topics[0].score, 4)
+    assert.strictEqual(old.topics[0].level, "developing")
+    assert.deepStrictEqual(old.strengths, [])
+    assert.deepStrictEqual([old.topics[0].easy, old.topics[0].medium, old.topics[0].hard], [5, 4, 1])
 })

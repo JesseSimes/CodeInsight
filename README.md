@@ -115,7 +115,7 @@ CodeInsight is designed as a modular full-stack application.
    (:User)-[:SOLVED {repo, languages, solvedAt, attempts}]->(:Problem {difficulty, acRate, paidOnly})-[:TAGGED]->(:Topic)
    (:Topic)-[:PREREQUISITE_OF]->(:Topic)     # the knowledge tree, server/src/graph/taxonomy.js
    ```
-4. **Scoring** (`insights.js`): each topic scores easy 1 + medium 2 + hard 3 per solved problem. The level is none / weak (< 4) / developing (< 10) / strong.
+4. **Scoring** (`insights.js`): each solved problem in a topic is worth easy 1, medium 2 or hard 3, halved for every year since it was first solved, so skills you stopped practicing fade (a solve from two years ago counts a quarter). The level is none / weak (< 4) / developing (< 10) / strong.
    * **Strengths**: the top strong topics.
    * **Weaknesses**: knowledge-tree topics that are weak, or where only easy problems have been solved.
    * **Learn next**: the learning frontier. These are weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. A weak DP caused by weak Recursion shows up as "learn Recursion", because Recursion is the root cause.

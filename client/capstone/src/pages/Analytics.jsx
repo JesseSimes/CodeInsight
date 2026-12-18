@@ -152,7 +152,7 @@ export default function Analytics() {
           </Panel>
         </div>
 
-        <Panel title="All topics" description="Score weights problems by difficulty: easy 1, medium 2, hard 3.">
+        <Panel title="All topics" description="Score weights problems by difficulty (easy 1, medium 2, hard 3), and a solve counts half as much for every year since you solved it.">
           <ul className="platform-list" role="list">
             {data.topics.map((t) => (
               <TopicRow
