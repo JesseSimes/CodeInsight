@@ -21,13 +21,15 @@ const saveProblems = (problems) => run(`UNWIND $problems AS p
     MERGE (t:Topic {name: name}) MERGE (x)-[:TAGGED]->(t)`, { problems })
 
 // The whole LeetCode problem set in the graph: syncs skip per-problem lookups and
-// recommendations can pick problems nobody has solved yet.
-// shortcut: loads once; problems released later still arrive through the per-slug lookup in syncRepo.
+// recommendations can pick problems nobody has solved yet. Reloaded when over a week old,
+// for new problems and fresh acceptance rates.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 const loadCatalog = async () => {
-    const [{ n }] = await run("MATCH (p:Problem) WHERE p.acRate IS NOT NULL RETURN count(p) AS n")
-    if (n >= 1000) return
+    const [catalog] = await run("MATCH (c:Catalog) RETURN c.loadedAt AS loadedAt")
+    if (catalog && Date.now() - catalog.loadedAt < WEEK_MS) return
     const problems = await fetchCatalog()
     await saveProblems(problems)
+    await run("MERGE (c:Catalog) SET c.loadedAt = timestamp()")
     console.log(`Loaded ${problems.length} LeetCode problems`)
 }
 
@@ -57,13 +59,17 @@ const syncRepo = async (userId, repo) => {
     const rows = [...solved].map(([slug, s]) => ({
         slug,
         languages: [...s.languages],
-        solvedAt: [...s.dates].sort()[0] || null,
+        solvedAt: [...s.dates].sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null,
         attempts: s.dates.size,
     }))
 
     const key = repoKey(repo)
-    await run("MERGE (u:User {id: $userId}) WITH u OPTIONAL MATCH (u)-[r:SOLVED {repo: $key}]->() DELETE r", { userId, key })
-    await run(`MATCH (u:User {id: $userId}) UNWIND $rows AS row
+    // One statement = one transaction: the old edges are only gone if the new ones are written.
+    // SET locks the user node first, so a second sync of the same user waits instead of
+    // interleaving and leaving duplicate edges.
+    await run(`MERGE (u:User {id: $userId}) SET u.syncedAt = timestamp()
+        WITH u OPTIONAL MATCH (u)-[old:SOLVED {repo: $key}]->() DELETE old
+        WITH DISTINCT u UNWIND $rows AS row
         MATCH (p:Problem {slug: row.slug})
         CREATE (u)-[:SOLVED {repo: $key, languages: row.languages, solvedAt: row.solvedAt, attempts: toInteger(row.attempts)}]->(p)`,
         { userId, key, rows })

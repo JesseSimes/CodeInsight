@@ -58,17 +58,18 @@ const getInsights = async (userId) => {
     const [totals, stats, prereqs, activity] = await Promise.all([
         run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
             RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
-        // One entry per problem, dated by its first solve across the user's repos.
-        run(`MATCH (t:Topic)
-            OPTIONAL MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem)-[:TAGGED]->(t)
-            WITH t, p, min(r.solvedAt) AS at
-            RETURN t.name AS topic,
-                collect(CASE WHEN p IS NULL THEN null ELSE {difficulty: p.difficulty, at: at} END) AS solves`, { userId }),
+        // Starts from the user's solves (not every topic), one entry per problem, dated by its
+        // first solve across repos. datetime() compares instants across time zone offsets.
+        // Topics without solves are left out; buildInsights treats a missing topic as "none".
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem)
+            WITH p, min(datetime(r.solvedAt)) AS at
+            MATCH (p)-[:TAGGED]->(t:Topic)
+            RETURN t.name AS topic, collect({difficulty: p.difficulty, at: toString(at)}) AS solves`, { userId }),
         run("MATCH (a:Topic)-[:PREREQUISITE_OF]->(b:Topic) RETURN a.name AS from, b.name AS to"),
-        // A problem in two repos counts once, in the month it was first solved.
+        // A problem in two repos counts once, in the month it was first solved, in the solver's own time zone.
         run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
-            WITH p, min(r.solvedAt) AS at
-            RETURN substring(at, 0, 7) AS month, count(*) AS solved ORDER BY month`, { userId }),
+            WITH p, min(datetime(r.solvedAt)) AS at
+            RETURN substring(toString(at), 0, 7) AS month, count(*) AS solved ORDER BY month`, { userId }),
     ])
 
     const difficulty = { Easy: 0, Medium: 0, Hard: 0 }

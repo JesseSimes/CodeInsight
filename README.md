@@ -109,7 +109,7 @@ CodeInsight is designed as a modular full-stack application.
 ### How the analysis works
 
 1. **Repo traversal** (`server/src/services/github.js`, `parse.js`): a blobless `git clone` (commits and file names, no contents, about 4 MB for 1,600 problems) lists every file and its commit history, with no GitHub API rate limit. Each solution file's folder and file name become candidate problem slugs (`0001-two-sum/two-sum.py` → `two-sum`). The first commit of a solution is its solve date, and the number of commits is its attempts (LeetHub commits once per accepted submission). The server needs `git` installed.
-2. **Problem catalog** (`leetcode.js`, `loadCatalog` in `sync.js`): on its first start the server loads LeetCode's whole problem set (about 4,100 problems: title, difficulty, acceptance rate, paid-only, topic tags) into Neo4j from the public GraphQL API. This takes about 40 requests. Syncs then match files against the graph without any extra lookups; only problems released later are looked up one by one.
+2. **Problem catalog** (`leetcode.js`, `loadCatalog` in `sync.js`): on start, and again whenever the copy is over a week old, the server loads LeetCode's whole problem set (about 4,100 problems: title, difficulty, acceptance rate, paid-only, topic tags) into Neo4j from the public GraphQL API. This takes about 40 requests. Syncs then match files against the graph without any extra lookups; a problem released since the last load is looked up on its own.
 3. **Graph** (`sync.js`):
    ```text
    (:User)-[:SOLVED {repo, languages, solvedAt, attempts}]->(:Problem {difficulty, acRate, paidOnly})-[:TAGGED]->(:Topic)
@@ -120,7 +120,7 @@ CodeInsight is designed as a modular full-stack application.
    * **Weaknesses**: knowledge-tree topics that are weak, or where only easy problems have been solved.
    * **Learn next**: the learning frontier. These are weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. A weak DP caused by weak Recursion shows up as "learn Recursion", because Recursion is the root cause.
    * **Recommended problems**: 3 free, unsolved problems for each "Learn next" topic. Easy for a topic the user hasn't started, medium otherwise. Problems where the topic is the main idea (fewest tags) come first, then those with the highest acceptance rate.
-   * **Activity**: new problems solved per month.
+   * **Activity**: new problems solved per month, in the solver's own time zone (taken from each commit).
 
 ### Running locally
 

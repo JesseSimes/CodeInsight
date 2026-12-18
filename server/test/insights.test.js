@@ -39,7 +39,7 @@ test("a renamed folder keeps its old commit dates", () => {
     assert.deepStrictEqual([...solved.keys()], ["two-sum"])
     const s = solved.get("two-sum")
     assert.deepStrictEqual([...s.languages], ["Python"])
-    assert.deepStrictEqual([...s.dates].sort(), ["2025-01-10T04:30:00.000Z", "2025-02-10T10:00:00.000Z", "2026-06-01T10:00:00.000Z"])
+    assert.deepStrictEqual([...s.dates].sort(), ["2025-01-10T10:00:00+05:30", "2025-02-10T10:00:00Z", "2026-06-01T10:00:00Z"])
 })
 
 // n easy, medium and hard solves of one topic, all solved at `at` (undated when omitted).

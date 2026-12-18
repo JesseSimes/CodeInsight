@@ -38,7 +38,7 @@ const groupSolves = (files, dates, isProblem) => {
     }
     for (const [path, list] of Object.entries(dates)) {
         const s = languageOf(path) && solved.get(candidatesFor(path).find(c => solved.has(c)))
-        if (s) list.forEach(d => s.dates.add(new Date(d).toISOString())) // UTC, so strings sort
+        if (s) list.forEach(d => s.dates.add(d)) // keeps the author's offset, so months are their local months
     }
     return solved
 }
