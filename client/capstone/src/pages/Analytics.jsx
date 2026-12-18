@@ -104,14 +104,30 @@ export default function Analytics() {
         </Panel>
 
         <div className="insight-grid">
-          <Panel title="Learn next" description="Topics you are ready for. Each one also unlocks the weak topics that depend on it.">
+          <Panel style={{ gridColumn: '1 / -1' }} title="Learn next" description="Topics you are ready for. Each one also unlocks the weak topics that depend on it.">
             {data.focus.length === 0 ? <p className="section-intro">Every topic in the knowledge tree is covered.</p> : (
               <ul className="platform-list" role="list">
                 {data.focus.map((f) => (
                   <TopicRow
                     key={f.topic}
                     topic={f.topic}
-                    detail={f.unlocks.length ? `Unlocks ${f.unlocks.slice(0, 4).join(', ')}${f.unlocks.length > 4 ? ` and ${f.unlocks.length - 4} more` : ''}` : 'Ready to practice'}
+                    detail={
+                      <>
+                        {f.unlocks.length ? `Unlocks ${f.unlocks.slice(0, 4).join(', ')}${f.unlocks.length > 4 ? ` and ${f.unlocks.length - 4} more` : ''}` : 'Ready to practice'}
+                        {f.problems.length > 0 && (
+                          <span className="problem-picks">
+                            Try:{' '}
+                            {f.problems.map((p, i) => (
+                              <span key={p.slug}>
+                                {i > 0 && ', '}
+                                <a className="text-link" href={`https://leetcode.com/problems/${p.slug}/`} target="_blank" rel="noreferrer">{p.title}</a>
+                                {' '}({p.difficulty})
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </>
+                    }
                     side={<Badge tone={LEVEL_TONE[f.level]}>{f.level === 'none' ? 'not started' : f.level}</Badge>}
                   />
                 ))}

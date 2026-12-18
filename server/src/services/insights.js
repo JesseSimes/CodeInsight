@@ -66,7 +66,22 @@ const getInsights = async (userId) => {
     for (const t of totals) difficulty[t.difficulty] = t.n
     const solved = difficulty.Easy + difficulty.Medium + difficulty.Hard
 
-    return { solved, difficulty, activity, ...buildInsights(stats, prereqs.map(p => [p.from, p.to])) }
+    const insights = buildInsights(stats, prereqs.map(p => [p.from, p.to]))
+
+    // For each topic to learn next: 3 free problems the user hasn't solved. Easy ones for an
+    // untouched topic, medium otherwise; fewest tags first (the topic is the main idea), then
+    // highest acceptance.
+    const picks = await run(`UNWIND $topics AS topic
+        MATCH (:Topic {name: topic.name})<-[:TAGGED]-(p:Problem)
+        WHERE p.acRate IS NOT NULL AND NOT p.paidOnly
+            AND NOT EXISTS { (:User {id: $userId})-[:SOLVED]->(p) }
+        WITH topic, p ORDER BY p.difficulty = topic.target DESC, COUNT { (p)-[:TAGGED]->() } ASC, p.acRate DESC
+        RETURN topic.name AS name, collect(p {.slug, .title, .difficulty})[0..3] AS problems`,
+        { userId, topics: insights.focus.map(f => ({ name: f.topic, target: f.level === "none" ? "Easy" : "Medium" })) })
+    const byTopic = Object.fromEntries(picks.map(p => [p.name, p.problems]))
+    insights.focus.forEach(f => { f.problems = byTopic[f.topic] || [] })
+
+    return { solved, difficulty, activity, ...insights }
 }
 
 module.exports = { buildInsights, getInsights }

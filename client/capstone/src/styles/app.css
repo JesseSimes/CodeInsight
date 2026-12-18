@@ -656,3 +656,8 @@
   height: 100%;
   background: var(--accent);
 }
+
+.problem-picks {
+  display: block;
+  margin-top: var(--s-2);
+}

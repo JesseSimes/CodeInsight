@@ -1,6 +1,6 @@
 const { run } = require("../config/neo4j")
 const { readRepo } = require("./github")
-const { fetchProblem } = require("./leetcode")
+const { fetchProblem, fetchCatalog } = require("./leetcode")
 const { languageOf, candidatesFor, groupSolves } = require("./parse")
 
 const notProblems = new Set() // slugs LeetCode said don't exist, e.g. "src", "readme"
@@ -12,6 +12,23 @@ const mapLimit = async (items, limit, fn) => {
     const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]) } }
     await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
     return out
+}
+
+const saveProblems = (problems) => run(`UNWIND $problems AS p
+    MERGE (x:Problem {slug: p.slug})
+    SET x.title = p.title, x.difficulty = p.difficulty, x.acRate = p.acRate, x.paidOnly = p.paidOnly
+    WITH x, p UNWIND p.topics AS name
+    MERGE (t:Topic {name: name}) MERGE (x)-[:TAGGED]->(t)`, { problems })
+
+// The whole LeetCode problem set in the graph: syncs skip per-problem lookups and
+// recommendations can pick problems nobody has solved yet.
+// shortcut: loads once; problems released later still arrive through the per-slug lookup in syncRepo.
+const loadCatalog = async () => {
+    const [{ n }] = await run("MATCH (p:Problem) WHERE p.acRate IS NOT NULL RETURN count(p) AS n")
+    if (n >= 1000) return
+    const problems = await fetchCatalog()
+    await saveProblems(problems)
+    console.log(`Loaded ${problems.length} LeetCode problems`)
 }
 
 const repoKey = (repo) => `${repo.owner}/${repo.name}`.toLowerCase()
@@ -31,10 +48,7 @@ const syncRepo = async (userId, repo) => {
         return problem
     })
     const problems = fetched.filter(Boolean)
-    await run(`UNWIND $problems AS p
-        MERGE (x:Problem {slug: p.slug}) SET x.title = p.title, x.difficulty = p.difficulty
-        WITH x, p UNWIND p.topics AS name
-        MERGE (t:Topic {name: name}) MERGE (x)-[:TAGGED]->(t)`, { problems })
+    await saveProblems(problems)
     problems.forEach(p => known.add(p.slug))
 
     const solved = groupSolves(files, dates, s => known.has(s))
@@ -60,4 +74,4 @@ const syncRepo = async (userId, repo) => {
 const unlinkRepo = (userId, repo) =>
     run("MATCH (:User {id: $userId})-[r:SOLVED {repo: $key}]->() DELETE r", { userId, key: repoKey(repo) })
 
-module.exports = { syncRepo, unlinkRepo }
+module.exports = { syncRepo, unlinkRepo, loadCatalog }
