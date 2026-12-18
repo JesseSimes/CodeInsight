@@ -24,4 +24,23 @@ const candidatesFor = (path) => {
     return [...new Set([folder, file])].filter(s => s.length > 1)
 }
 
-module.exports = { languageOf, candidatesFor, toSlug }
+// files: current paths. dates: { path: [commit dates] } from git log, old paths included.
+// Returns Map slug -> { languages, dates } for problems still in the repo. Dates under an
+// old path (a renamed folder like "two-sum/" -> "0001-two-sum/") still count for the problem.
+const groupSolves = (files, dates, isProblem) => {
+    const solved = new Map()
+    for (const path of files) {
+        const slug = languageOf(path) && candidatesFor(path).find(isProblem)
+        if (!slug) continue
+        const s = solved.get(slug) || { languages: new Set(), dates: new Set() }
+        s.languages.add(languageOf(path))
+        solved.set(slug, s)
+    }
+    for (const [path, list] of Object.entries(dates)) {
+        const s = languageOf(path) && solved.get(candidatesFor(path).find(c => solved.has(c)))
+        if (s) list.forEach(d => s.dates.add(new Date(d).toISOString())) // UTC, so strings sort
+    }
+    return solved
+}
+
+module.exports = { languageOf, candidatesFor, toSlug, groupSolves }

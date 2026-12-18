@@ -7,6 +7,7 @@ const path = require("node:path")
 const exec = promisify(execFile)
 const git = async (args) => (await exec("git", args, {
     maxBuffer: 256 * 1024 * 1024,
+    timeout: 60_000, // a huge repo (e.g. torvalds/linux) fails instead of hanging the request
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, // fail instead of asking for a password
 })).stdout
 
@@ -29,7 +30,7 @@ const parseLog = (text) => {
 }
 
 // Blobless clone: commits and file names only, no file contents, no API rate limit.
-// Returns [{ path, dates }] for every file currently in the repo.
+// Returns { files: current paths, dates: { path: [dates] } for every path in history, old names included }.
 // shortcut: public repos only, add GitHub OAuth (token in the clone URL) for private repos.
 const readRepo = async (owner, name) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "codeinsight-"))
@@ -38,10 +39,10 @@ const readRepo = async (owner, name) => {
             await git(["clone", "--bare", "--filter=blob:none", "--quiet", `https://github.com/${owner}/${name}.git`, dir])
             const files = (await git(["-C", dir, "ls-tree", "-r", "--name-only", "HEAD"])).split("\n").filter(Boolean)
             const dates = parseLog(await git(["-C", dir, "log", "--format=>%aI", "--name-only", "HEAD"]))
-            return files.map(p => ({ path: p, dates: dates[p] || [] }))
+            return { files, dates }
         } catch (error) {
             console.log("git failed", error.message)
-            throw new Error("Repository not found, private or empty")
+            throw new Error(error.killed ? "Repository too large to read" : "Repository not found, private or empty")
         }
     } finally {
         await fs.rm(dir, { recursive: true, force: true })

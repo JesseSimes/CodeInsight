@@ -1,7 +1,7 @@
 const { run } = require("../config/neo4j")
 const { readRepo } = require("./github")
 const { fetchProblem } = require("./leetcode")
-const { languageOf, candidatesFor } = require("./parse")
+const { languageOf, candidatesFor, groupSolves } = require("./parse")
 
 const notProblems = new Set() // slugs LeetCode said don't exist, e.g. "src", "readme"
 
@@ -19,11 +19,9 @@ const repoKey = (repo) => `${repo.owner}/${repo.name}`.toLowerCase()
 // Traverse the repo, resolve each solution file to a LeetCode problem, and
 // replace this repo's SOLVED edges in the graph. Returns the problem count.
 const syncRepo = async (userId, repo) => {
-    const files = (await readRepo(repo.owner, repo.name))
-        .filter(f => languageOf(f.path))
-        .map(f => ({ ...f, language: languageOf(f.path), candidates: candidatesFor(f.path) }))
+    const { files, dates } = await readRepo(repo.owner, repo.name)
 
-    const slugs = [...new Set(files.flatMap(f => f.candidates))].filter(s => !notProblems.has(s))
+    const slugs = [...new Set(files.filter(languageOf).flatMap(candidatesFor))].filter(s => !notProblems.has(s))
     const known = new Set((await run("MATCH (p:Problem) WHERE p.slug IN $slugs RETURN p.slug AS slug", { slugs })).map(r => r.slug))
 
     // shortcut: runs inside the request; move to a job queue if repos get past ~1000 new problems.
@@ -39,15 +37,7 @@ const syncRepo = async (userId, repo) => {
         MERGE (t:Topic {name: name}) MERGE (x)-[:TAGGED]->(t)`, { problems })
     problems.forEach(p => known.add(p.slug))
 
-    const solved = new Map() // slug -> { languages, dates }
-    for (const f of files) {
-        const slug = f.candidates.find(c => known.has(c))
-        if (!slug) continue
-        const s = solved.get(slug) || { languages: new Set(), dates: new Set() }
-        s.languages.add(f.language)
-        f.dates.forEach(d => s.dates.add(new Date(d).toISOString())) // UTC, so strings sort and group by month
-        solved.set(slug, s)
-    }
+    const solved = groupSolves(files, dates, s => known.has(s))
 
     // LeetHub commits once per accepted submission, so commits = attempts and the first one = solve date.
     const rows = [...solved].map(([slug, s]) => ({
