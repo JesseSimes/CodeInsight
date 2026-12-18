@@ -41,7 +41,9 @@ const buildInsights = (stats, prereqs, now = Date.now()) => {
     // Only tree topics: niche tags like "Dancing Links" are not real weaknesses.
     const weaknesses = topics
         .filter(t => core.includes(t.topic) && (t.level === "weak" || (t.easy >= 3 && t.medium + t.hard === 0)))
-        .map(t => ({ ...t, reason: t.level === "weak" ? "Few problems solved" : "Only easy problems solved" }))
+        .map(t => ({ ...t, reason: t.level !== "weak" ? "Only easy problems solved"
+            // Without the yearly fade this topic would not be weak: the problems were solved long ago.
+            : isLow({ level: levelOf(t.easy + 2 * t.medium + 3 * t.hard) }) ? "Few problems solved" : "Not practiced recently" }))
 
     // The learning frontier: low topics whose prerequisites are all in place.
     // Fixing one also lifts the weak topics that depend on it (root cause).

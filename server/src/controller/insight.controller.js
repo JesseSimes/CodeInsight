@@ -32,12 +32,12 @@ const addRepoController = async (req, res) => {
         if (!parsed) {
             return res.status(400).json({ message: "Enter a GitHub repository as owner/name or its URL" })
         }
-        if (await Repo.findOne({ user: req.user.id, ...parsed })) {
-            return res.status(400).json({ message: "Repository already linked" })
-        }
         const repo = await Repo.create({ user: req.user.id, ...parsed })
         res.status(201).json({ data: await sync(repo, req.user.id) })
     } catch (error) {
+        if (error.code === 11000) { // the unique index: this user already linked this repo
+            return res.status(400).json({ message: "Repository already linked" })
+        }
         console.log("Internal server error", error)
         res.status(500).json({ message: "Internal server error" })
     }

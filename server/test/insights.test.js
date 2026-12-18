@@ -1,19 +1,30 @@
 const test = require("node:test")
 const assert = require("node:assert")
-const { candidatesFor, languageOf, groupSolves } = require("../src/services/parse")
+const { bestSlug, languageOf, groupSolves } = require("../src/services/parse")
 const { parseRepoUrl, parseLog } = require("../src/services/github")
 const { buildInsights } = require("../src/services/insights")
 
 test("repo paths become LeetCode slugs", () => {
-    assert.deepStrictEqual(candidatesFor("0001-two-sum/two-sum.py"), ["two-sum"])
-    assert.deepStrictEqual(candidatesFor("solutions/TwoSum.java"), ["solutions", "two-sum"])
-    assert.deepStrictEqual(candidatesFor("1. Two Sum.cpp"), ["two-sum"])
+    const first = (path, real) => bestSlug(path, c => real.includes(c))
+    assert.strictEqual(first("0001-two-sum/0001-two-sum.py", ["two-sum"]), "two-sum")
+    assert.strictEqual(first("solutions/TwoSum.java", ["two-sum"]), "two-sum")
+    assert.strictEqual(first("1. Two Sum.cpp", ["two-sum"]), "two-sum")
+    assert.strictEqual(first("0542-01-matrix/0542-01-matrix.py", ["01-matrix"]), "01-matrix")
+    assert.strictEqual(first("C++/01-matrix.cpp", ["01-matrix", "matrix"]), "01-matrix")
+    // A folder holding related problems: the file's own, longer name wins.
+    assert.strictEqual(first("cpp/bestTimeToBuyAndSellStock/bestTimeToBuyAndSellStock.III.cpp",
+        ["best-time-to-buy-and-sell-stock", "best-time-to-buy-and-sell-stock-iii"]), "best-time-to-buy-and-sell-stock-iii")
+    assert.strictEqual(first("cpp/3SumClosest/3SumClosest.cpp", ["3sum-closest"]), "3sum-closest")
+    assert.strictEqual(first("cpp/LRUCache/LRUCache.cpp", ["lru-cache"]), "lru-cache")
+    assert.strictEqual(first("x/KthSmallestElementInABst.cpp", ["kth-smallest-element-in-a-bst"]), "kth-smallest-element-in-a-bst")
+    assert.strictEqual(first("x/EggDropWith2EggsAndNFloors.cpp", ["egg-drop-with-2-eggs-and-n-floors"]), "egg-drop-with-2-eggs-and-n-floors")
+    assert.strictEqual(first("x/UTF8Validation.cpp", ["utf-8-validation"]), "utf-8-validation")
     assert.strictEqual(languageOf("a/b.rs"), "Rust")
     assert.strictEqual(languageOf("README.md"), null)
 })
 
 test("repo urls parse", () => {
-    assert.deepStrictEqual(parseRepoUrl("https://github.com/jo/leet.code.git"), { owner: "jo", name: "leet.code" })
+    assert.deepStrictEqual(parseRepoUrl("https://github.com/Jo/Leet.Code.git"), { owner: "jo", name: "leet.code" })
     assert.deepStrictEqual(parseRepoUrl("jo/leet"), { owner: "jo", name: "leet" })
     assert.strictEqual(parseRepoUrl("https://evil.com/jo/leet"), null)
     assert.strictEqual(parseRepoUrl(""), null)
@@ -86,4 +97,10 @@ test("old solves fade: the score halves every year", () => {
     assert.strictEqual(old.topics[0].level, "developing")
     assert.deepStrictEqual(old.strengths, [])
     assert.deepStrictEqual([old.topics[0].easy, old.topics[0].medium, old.topics[0].hard], [5, 4, 1])
+
+    // Ten problems from four years ago: weak now, but because they're old, not because there are few.
+    const rusty = buildInsights([{ topic: "Array", solves: solves(5, 4, 1, at(4)) }], prereqs, now)
+    assert.deepStrictEqual(rusty.weaknesses.map(t => [t.topic, t.reason]), [["Array", "Not practiced recently"]])
+    const few = buildInsights([{ topic: "Array", solves: solves(2, 0, 0, at(0)) }], prereqs, now)
+    assert.deepStrictEqual(few.weaknesses.map(t => [t.topic, t.reason]), [["Array", "Few problems solved"]])
 })

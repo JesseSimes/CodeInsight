@@ -15,12 +15,6 @@ const toProblem = (q) => ({
     acRate: q.acRate, paidOnly: q.isPaidOnly, topics: q.topicTags.map(t => t.name),
 })
 
-// Returns the problem, or null when the slug is not a LeetCode problem.
-const fetchProblem = async (slug) => {
-    const q = (await graphql(`query q($s:String!){question(titleSlug:$s){${FIELDS}}}`, { s: slug })).question
-    return q && toProblem(q)
-}
-
 // The whole problem set, 100 per request (LeetCode's page limit).
 const fetchCatalog = async () => {
     const problems = []
@@ -32,4 +26,4 @@ const fetchCatalog = async () => {
     return problems
 }
 
-module.exports = { fetchProblem, fetchCatalog }
+module.exports = { fetchCatalog }

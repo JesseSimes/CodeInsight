@@ -1,18 +1,7 @@
 const { run } = require("../config/neo4j")
 const { readRepo } = require("./github")
-const { fetchProblem, fetchCatalog } = require("./leetcode")
+const { fetchCatalog } = require("./leetcode")
 const { languageOf, candidatesFor, groupSolves } = require("./parse")
-
-const notProblems = new Set() // slugs LeetCode said don't exist, e.g. "src", "readme"
-
-// Runs fn over items with at most `limit` requests in flight.
-const mapLimit = async (items, limit, fn) => {
-    const out = []
-    let i = 0
-    const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]) } }
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-    return out
-}
 
 const saveProblems = (problems) => run(`UNWIND $problems AS p
     MERGE (x:Problem {slug: p.slug})
@@ -20,8 +9,8 @@ const saveProblems = (problems) => run(`UNWIND $problems AS p
     WITH x, p UNWIND p.topics AS name
     MERGE (t:Topic {name: name}) MERGE (x)-[:TAGGED]->(t)`, { problems })
 
-// The whole LeetCode problem set in the graph: syncs skip per-problem lookups and
-// recommendations can pick problems nobody has solved yet. Reloaded when over a week old,
+// The whole LeetCode problem set in the graph: syncs match against it with no extra requests,
+// and recommendations can pick problems nobody has solved yet. Reloaded when over a week old,
 // for new problems and fresh acceptance rates.
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 const loadCatalog = async () => {
@@ -38,20 +27,14 @@ const repoKey = (repo) => `${repo.owner}/${repo.name}`.toLowerCase()
 // Traverse the repo, resolve each solution file to a LeetCode problem, and
 // replace this repo's SOLVED edges in the graph. Returns the problem count.
 const syncRepo = async (userId, repo) => {
+    if (!(await run("MATCH (c:Catalog) RETURN c")).length) {
+        throw new Error("The LeetCode problem list is still loading, try again in a minute")
+    }
     const { files, dates } = await readRepo(repo.owner, repo.name)
 
-    const slugs = [...new Set(files.filter(languageOf).flatMap(candidatesFor))].filter(s => !notProblems.has(s))
+    // shortcut: a problem released since the last weekly catalog load is skipped until the next one.
+    const slugs = [...new Set(files.filter(languageOf).flatMap(candidatesFor))]
     const known = new Set((await run("MATCH (p:Problem) WHERE p.slug IN $slugs RETURN p.slug AS slug", { slugs })).map(r => r.slug))
-
-    // shortcut: runs inside the request; move to a job queue if repos get past ~1000 new problems.
-    const fetched = await mapLimit(slugs.filter(s => !known.has(s)), 4, async slug => {
-        const problem = await fetchProblem(slug)
-        if (!problem) notProblems.add(slug)
-        return problem
-    })
-    const problems = fetched.filter(Boolean)
-    await saveProblems(problems)
-    problems.forEach(p => known.add(p.slug))
 
     const solved = groupSolves(files, dates, s => known.has(s))
 

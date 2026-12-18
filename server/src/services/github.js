@@ -15,7 +15,8 @@ const git = async (args) => (await exec("git", args, {
 const parseRepoUrl = (input) => {
     const m = String(input || "").trim()
         .match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i)
-    return m ? { owner: m[1], name: m[2] } : null
+    // Lowercase: GitHub names ignore case, so "Haoel/LeetCode" is the same repo as "haoel/leetcode".
+    return m ? { owner: m[1].toLowerCase(), name: m[2].toLowerCase() } : null
 }
 
 // `git log --format=>%aI --name-only` output -> { path: [dates, newest first] }
@@ -38,14 +39,15 @@ const readRepo = async (owner, name) => {
         try {
             await git(["clone", "--bare", "--filter=blob:none", "--quiet", `https://github.com/${owner}/${name}.git`, dir])
             const files = (await git(["-C", dir, "ls-tree", "-r", "--name-only", "HEAD"])).split("\n").filter(Boolean)
-            const dates = parseLog(await git(["-C", dir, "log", "--format=>%aI", "--name-only", "HEAD"]))
+            const dates = parseLog(await git(["-C", dir, "log", "--no-renames", "--format=>%aI", "--name-only", "HEAD"]))
             return { files, dates }
         } catch (error) {
             console.log("git failed", error.message)
             throw new Error(error.killed ? "Repository too large to read" : "Repository not found, private or empty")
         }
     } finally {
-        await fs.rm(dir, { recursive: true, force: true })
+        // Retries: on Windows a just-killed git can hold the folder for a moment.
+        await fs.rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(error => console.log("temp cleanup failed", error.message))
     }
 }
 
