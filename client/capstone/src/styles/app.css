@@ -991,3 +991,123 @@
   bottom: 100%;
   left: 50%;
 }
+
+/* ---------- Knowledge tree ---------- */
+/* Level is fill strength of the accent: none is an outline, strong is solid. */
+.tree-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--s-2);
+}
+
+.tree-canvas {
+  position: relative;
+}
+
+.tree-svg {
+  display: block;
+  overflow: visible;
+}
+
+.tree-heading {
+  fill: var(--text-subtle);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.tree-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  transition: opacity var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease);
+}
+
+.tree-edge.is-lit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.tree-edge.is-dim,
+.tree-node.is-dim {
+  opacity: 0.25;
+}
+
+.tree-node {
+  cursor: default;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.tree-node rect {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.tree-node text {
+  dominant-baseline: central;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.level-none rect,
+.tree-swatch.level-none {
+  fill: var(--surface);
+  background: var(--surface);
+  stroke-dasharray: 3 3;
+}
+
+.level-weak rect,
+.tree-swatch.level-weak {
+  fill: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.level-developing rect,
+.tree-swatch.level-developing {
+  fill: color-mix(in srgb, var(--accent) 48%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 48%, var(--surface));
+}
+
+.level-strong rect,
+.tree-swatch.level-strong {
+  fill: var(--accent);
+  background: var(--accent);
+}
+
+.tree-node text { fill: var(--text); }
+.tree-node.level-none text { fill: var(--text-muted); }
+.tree-node.level-strong text { fill: var(--accent-ink); }
+
+.tree-node.is-next rect {
+  stroke: var(--accent-text);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.tree-swatch {
+  border: 1px solid var(--border-strong);
+}
+
+.tree-swatch.level-none {
+  border-style: dashed;
+}
+
+.tree-swatch.is-next {
+  background: transparent;
+  border: 2px solid var(--accent-text);
+}
+
+.tree-detail {
+  min-height: 2.6em; /* two lines, so the tree doesn't jump as the text changes */
+  margin: 0 0 var(--s-3);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.tree-detail strong {
+  color: var(--text);
+}
+
+/* A grid item grows to fit its content by default; this lets the tree scroll inside it instead. */
+.tree-panel {
+  min-width: 0;
+}

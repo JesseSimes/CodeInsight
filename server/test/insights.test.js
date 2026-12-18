@@ -104,3 +104,15 @@ test("old solves fade: the score halves every year", () => {
     const few = buildInsights([{ topic: "Array", solves: solves(2, 0, 0, at(0)) }], prereqs, now)
     assert.deepStrictEqual(few.weaknesses.map(t => [t.topic, t.reason]), [["Array", "Few problems solved"]])
 })
+
+test("the knowledge tree puts every topic after all of its prerequisites", () => {
+    // Array -> Hash Table -> Sliding Window, and Array -> Two Pointers -> Sliding Window, plus a shortcut.
+    const edges = [["Array", "Hash Table"], ["Hash Table", "Sliding Window"], ["Array", "Two Pointers"],
+        ["Two Pointers", "Sliding Window"], ["Array", "Sliding Window"]]
+    const { tree } = buildInsights([{ topic: "Array", solves: solves(20, 0, 0, Date.now()) }], edges)
+    const depth = Object.fromEntries(tree.nodes.map(n => [n.topic, n.depth]))
+    assert.deepStrictEqual(depth, { "Array": 0, "Hash Table": 1, "Two Pointers": 1, "Sliding Window": 2 })
+    assert.strictEqual(tree.nodes.find(n => n.topic === "Array").level, "strong")
+    assert.strictEqual(tree.nodes.find(n => n.topic === "Sliding Window").level, "none")
+    assert.strictEqual(tree.edges.length, 5)
+})

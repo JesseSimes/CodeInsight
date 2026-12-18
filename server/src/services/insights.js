@@ -53,7 +53,21 @@ const buildInsights = (stats, prereqs, now = Date.now()) => {
         .sort((a, b) => b.unlocks.length - a.unlocks.length)
         .slice(0, 5)
 
-    return { topics: topics.filter(t => t.score > 0), strengths, weaknesses, focus }
+    // Depth = longest prerequisite chain above a topic, so every topic sits after all of its
+    // prerequisites. The taxonomy is acyclic; the guard only stops a bad edge from looping forever.
+    const depth = {}
+    const depthOf = (name, path = new Set()) => {
+        if (depth[name] !== undefined) return depth[name]
+        if (path.has(name)) return 0
+        path.add(name)
+        return (depth[name] = Math.max(0, ...(parents[name] || []).map(p => depthOf(p, path) + 1)))
+    }
+    const tree = {
+        nodes: core.map(name => ({ topic: name, depth: depthOf(name), level: byName[name]?.level || "none", score: byName[name]?.score || 0 })),
+        edges: prereqs,
+    }
+
+    return { topics: topics.filter(t => t.score > 0), strengths, weaknesses, focus, tree }
 }
 
 const getInsights = async (userId) => {

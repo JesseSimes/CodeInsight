@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityChart, DifficultyBar } from '../components/Charts'
+import KnowledgeTree from '../components/KnowledgeTree'
 import Link from '../components/Link'
 import PageHeader from '../components/PageHeader'
 import Alert from '../components/ui/Alert'
@@ -76,6 +77,14 @@ export default function Analytics() {
             <DifficultyBar difficulty={data.difficulty} />
           </Panel>
         </div>
+
+        <Panel
+          className="tree-panel"
+          title="Knowledge tree"
+          description="Topics from the Neo4j graph, laid out by prerequisite depth: each topic sits to the right of everything it builds on. Hover a topic to trace its chain."
+        >
+          <KnowledgeTree tree={data.tree} topics={data.topics} focus={data.focus} />
+        </Panel>
 
         <div className="insight-grid">
           <Panel style={{ gridColumn: '1 / -1' }} title="Learn next" description="Topics you are ready for. Each one also unlocks the weak topics that depend on it.">
