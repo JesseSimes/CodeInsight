@@ -1,3 +1,15 @@
+const { execFile } = require("node:child_process")
+const { promisify } = require("node:util")
+const fs = require("node:fs/promises")
+const os = require("node:os")
+const path = require("node:path")
+
+const exec = promisify(execFile)
+const git = async (args) => (await exec("git", args, {
+    maxBuffer: 256 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, // fail instead of asking for a password
+})).stdout
+
 // Accepts "owner/name", "github.com/owner/name" or a full https URL.
 const parseRepoUrl = (input) => {
     const m = String(input || "").trim()
@@ -5,20 +17,35 @@ const parseRepoUrl = (input) => {
     return m ? { owner: m[1], name: m[2] } : null
 }
 
-// One API call returns the whole tree; we keep the blob (file) paths.
-// shortcut: public repos only via an optional server GITHUB_TOKEN, add GitHub OAuth for private repos.
-const listFiles = async (owner, name) => {
-    const headers = { Accept: "application/vnd.github+json", "User-Agent": "CodeInsight" }
-    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
-
-    const res = await fetch(`https://api.github.com/repos/${owner}/${name}/git/trees/HEAD?recursive=1`, { headers })
-    if (res.status === 404 || res.status === 409) throw new Error("Repository not found, private or empty")
-    if (res.status === 403 || res.status === 429) throw new Error("GitHub rate limit reached, try again later")
-    if (!res.ok) throw new Error(`GitHub error ${res.status}`)
-
-    // shortcut: GitHub truncates trees over ~100k entries; fine for solution repos.
-    const { tree } = await res.json()
-    return tree.filter(item => item.type === "blob").map(item => item.path)
+// `git log --format=>%aI --name-only` output -> { path: [dates, newest first] }
+const parseLog = (text) => {
+    const dates = {}
+    let date = null
+    for (const line of text.split("\n")) {
+        if (line.startsWith(">")) date = line.slice(1)
+        else if (line) (dates[line] ||= []).push(date)
+    }
+    return dates
 }
 
-module.exports = { parseRepoUrl, listFiles }
+// Blobless clone: commits and file names only, no file contents, no API rate limit.
+// Returns [{ path, dates }] for every file currently in the repo.
+// shortcut: public repos only, add GitHub OAuth (token in the clone URL) for private repos.
+const readRepo = async (owner, name) => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "codeinsight-"))
+    try {
+        try {
+            await git(["clone", "--bare", "--filter=blob:none", "--quiet", `https://github.com/${owner}/${name}.git`, dir])
+            const files = (await git(["-C", dir, "ls-tree", "-r", "--name-only", "HEAD"])).split("\n").filter(Boolean)
+            const dates = parseLog(await git(["-C", dir, "log", "--format=>%aI", "--name-only", "HEAD"]))
+            return files.map(p => ({ path: p, dates: dates[p] || [] }))
+        } catch (error) {
+            console.log("git failed", error.message)
+            throw new Error("Repository not found, private or empty")
+        }
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true })
+    }
+}
+
+module.exports = { parseRepoUrl, parseLog, readRepo }

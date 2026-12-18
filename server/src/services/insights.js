@@ -45,7 +45,7 @@ const buildInsights = (stats, prereqs) => {
 }
 
 const getInsights = async (userId) => {
-    const [totals, stats, prereqs] = await Promise.all([
+    const [totals, stats, prereqs, activity] = await Promise.all([
         run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
             RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
         run(`MATCH (t:Topic)
@@ -56,13 +56,17 @@ const getInsights = async (userId) => {
                 size([p IN ps WHERE p.difficulty = 'Medium']) AS medium,
                 size([p IN ps WHERE p.difficulty = 'Hard']) AS hard`, { userId }),
         run("MATCH (a:Topic)-[:PREREQUISITE_OF]->(b:Topic) RETURN a.name AS from, b.name AS to"),
+        // A problem in two repos counts once, in the month it was first solved.
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
+            WITH p, min(r.solvedAt) AS at
+            RETURN substring(at, 0, 7) AS month, count(*) AS solved ORDER BY month`, { userId }),
     ])
 
     const difficulty = { Easy: 0, Medium: 0, Hard: 0 }
     for (const t of totals) difficulty[t.difficulty] = t.n
     const solved = difficulty.Easy + difficulty.Medium + difficulty.Hard
 
-    return { solved, difficulty, ...buildInsights(stats, prereqs.map(p => [p.from, p.to])) }
+    return { solved, difficulty, activity, ...buildInsights(stats, prereqs.map(p => [p.from, p.to])) }
 }
 
 module.exports = { buildInsights, getInsights }

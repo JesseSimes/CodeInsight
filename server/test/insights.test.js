@@ -1,7 +1,7 @@
 const test = require("node:test")
 const assert = require("node:assert")
 const { candidatesFor, languageOf } = require("../src/services/parse")
-const { parseRepoUrl } = require("../src/services/github")
+const { parseRepoUrl, parseLog } = require("../src/services/github")
 const { buildInsights } = require("../src/services/insights")
 
 test("repo paths become LeetCode slugs", () => {
@@ -17,6 +17,14 @@ test("repo urls parse", () => {
     assert.deepStrictEqual(parseRepoUrl("jo/leet"), { owner: "jo", name: "leet" })
     assert.strictEqual(parseRepoUrl("https://evil.com/jo/leet"), null)
     assert.strictEqual(parseRepoUrl(""), null)
+})
+
+test("git log becomes per-file commit dates", () => {
+    const log = ">2026-03-02T10:00:00+05:30\n\na/x.py\nREADME.md\n>2026-01-05T09:00:00+00:00\n\na/x.py\n"
+    assert.deepStrictEqual(parseLog(log), {
+        "a/x.py": ["2026-03-02T10:00:00+05:30", "2026-01-05T09:00:00+00:00"],
+        "README.md": ["2026-03-02T10:00:00+05:30"],
+    })
 })
 
 test("insights find strengths, weaknesses and the learning frontier", () => {
