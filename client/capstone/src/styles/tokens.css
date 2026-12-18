@@ -123,6 +123,12 @@
   --grid-line: rgba(220, 228, 240, 0.055);
   --panel-tint: rgba(126, 166, 255, 0.05);
   --field-opacity: 0.55;
+
+  /* Chart difficulty ramp: one blue hue, darker step = harder on light, brighter on dark.
+     Validated as an ordinal ramp against --surface (dataviz validate_palette --ordinal). */
+  --diff-easy: #1757ac;
+  --diff-medium: #338ced;
+  --diff-hard: #9dc8f7;
 }
 
 /* ===================== Light theme ===================== */
@@ -173,6 +179,10 @@
   --grid-line: rgba(21, 24, 29, 0.06);
   --panel-tint: rgba(43, 85, 217, 0.045);
   --field-opacity: 0.4;
+
+  --diff-easy: #6aabf1;
+  --diff-medium: #2370cd;
+  --diff-hard: #0e3d7e;
 }
 
 @media (prefers-reduced-motion: reduce) {

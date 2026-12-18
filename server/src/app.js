@@ -1,10 +1,11 @@
 const express = require('express')
 const userRoute = require("./routes/user.router")
+const insightRoute = require("./routes/insight.router")
 const cors = require('cors')
 const app = express()
 
 app.use(cors({
-    origine: "http://localhost:5173/"
+    origin: process.env.CLIENT_URL || "http://localhost:5173"
 }))
 
 
@@ -18,5 +19,6 @@ app.get("/", (req,res) => {
 })
 
 app.use("/api", userRoute)
+app.use("/api", insightRoute)
 
 module.exports = app

@@ -49,3 +49,12 @@ export const loginUser = ({ email, password }) =>
 
 // Response: { message, user: { id, name, email, iat } }
 export const fetchCurrentUser = (token) => request('/api/auth/me', { token })
+
+// Linked GitHub repos. Each: { _id, owner, name, status, error, solvedCount, lastSyncedAt }
+export const listRepos = (token) => request('/api/repos', { token })
+export const addRepo = (token, url) => request('/api/repos', { method: 'POST', body: { url }, token })
+export const syncRepo = (token, id) => request(`/api/repos/${id}/sync`, { method: 'POST', token })
+export const removeRepo = (token, id) => request(`/api/repos/${id}`, { method: 'DELETE', token })
+
+// Response: { data: { solved, difficulty, topics, strengths, weaknesses, focus } }
+export const fetchInsights = (token) => request('/api/insights', { token })

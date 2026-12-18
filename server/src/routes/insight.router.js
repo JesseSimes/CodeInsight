@@ -1,0 +1,20 @@
+const express = require('express')
+const router = express.Router();
+const {
+    listReposController,
+    addRepoController,
+    syncRepoController,
+    removeRepoController,
+    insightsController,
+} = require('../controller/insight.controller')
+const authMiddleware = require("../middleware/user.middleware")
+
+router.use(authMiddleware)
+
+router.get("/repos", listReposController)
+router.post("/repos", addRepoController)
+router.post("/repos/:id/sync", syncRepoController)
+router.delete("/repos/:id", removeRepoController)
+router.get("/insights", insightsController)
+
+module.exports = router

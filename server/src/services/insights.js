@@ -1,0 +1,113 @@
+const { run } = require("../config/neo4j")
+
+const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000
+const levelOf = (score) => score === 0 ? "none" : score < 4 ? "weak" : score < 10 ? "developing" : "strong"
+const isLow = (t) => !t || t.level === "none" || t.level === "weak"
+
+// Each solve is worth easy 1, medium 2, hard 3, halved for every year since it was
+// solved, so skills you stopped practicing fade. A solve without a date counts in full.
+const topicScore = (solves, now) => Math.round(10 * solves.reduce((sum, s) =>
+    sum + WEIGHT[s.difficulty] * (s.at ? 0.5 ** (Math.max(0, now - Date.parse(s.at)) / YEAR_MS) : 1), 0)) / 10
+
+// Pure part, kept separate so it can be tested without a database.
+// stats: [{ topic, solves: [{ difficulty, at }] }], prereqs: [[from, to]]
+const buildInsights = (stats, prereqs, now = Date.now()) => {
+    const topics = stats
+        .map(({ topic, solves }) => {
+            const count = (d) => solves.filter(s => s.difficulty === d).length
+            const score = topicScore(solves, now)
+            return { topic, easy: count("Easy"), medium: count("Medium"), hard: count("Hard"), score, level: levelOf(score) }
+        })
+        .sort((a, b) => b.score - a.score)
+    const byName = Object.fromEntries(topics.map(t => [t.topic, t]))
+
+    const parents = {}, children = {}
+    for (const [from, to] of prereqs) {
+        (parents[to] ||= []).push(from);
+        (children[from] ||= []).push(to)
+    }
+    const core = [...new Set(prereqs.flat())]
+
+    // Every topic reachable downstream of `name` in the prerequisite tree.
+    const descendants = (name) => {
+        const seen = new Set(), queue = [name]
+        while (queue.length) for (const c of children[queue.shift()] || []) if (!seen.has(c)) { seen.add(c); queue.push(c) }
+        return [...seen]
+    }
+
+    const strengths = topics.filter(t => t.level === "strong").slice(0, 5)
+
+    // Only tree topics: niche tags like "Dancing Links" are not real weaknesses.
+    const weaknesses = topics
+        .filter(t => core.includes(t.topic) && (t.level === "weak" || (t.easy >= 3 && t.medium + t.hard === 0)))
+        .map(t => ({ ...t, reason: t.level !== "weak" ? "Only easy problems solved"
+            // Without the yearly fade this topic would not be weak: the problems were solved long ago.
+            : isLow({ level: levelOf(t.easy + 2 * t.medium + 3 * t.hard) }) ? "Few problems solved" : "Not practiced recently" }))
+
+    // The learning frontier: low topics whose prerequisites are all in place.
+    // Fixing one also lifts the weak topics that depend on it (root cause).
+    const focus = core
+        .filter(name => isLow(byName[name]) && (parents[name] || []).every(p => !isLow(byName[p])))
+        .map(name => ({ topic: name, level: byName[name]?.level || "none", unlocks: descendants(name).filter(d => isLow(byName[d])) }))
+        .sort((a, b) => b.unlocks.length - a.unlocks.length)
+        .slice(0, 5)
+
+    // Depth = longest prerequisite chain above a topic, so every topic sits after all of its
+    // prerequisites. The taxonomy is acyclic; the guard only stops a bad edge from looping forever.
+    const depth = {}
+    const depthOf = (name, path = new Set()) => {
+        if (depth[name] !== undefined) return depth[name]
+        if (path.has(name)) return 0
+        path.add(name)
+        return (depth[name] = Math.max(0, ...(parents[name] || []).map(p => depthOf(p, path) + 1)))
+    }
+    const tree = {
+        nodes: core.map(name => ({ topic: name, depth: depthOf(name), level: byName[name]?.level || "none", score: byName[name]?.score || 0 })),
+        edges: prereqs,
+    }
+
+    return { topics: topics.filter(t => t.score > 0), strengths, weaknesses, focus, tree }
+}
+
+const getInsights = async (userId) => {
+    const [totals, stats, prereqs, activity] = await Promise.all([
+        run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
+            RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
+        // Starts from the user's solves (not every topic), one entry per problem, dated by its
+        // first solve across repos. datetime() compares instants across time zone offsets.
+        // Topics without solves are left out; buildInsights treats a missing topic as "none".
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem)
+            WITH p, min(datetime(r.solvedAt)) AS at
+            MATCH (p)-[:TAGGED]->(t:Topic)
+            RETURN t.name AS topic, collect({difficulty: p.difficulty, at: toString(at)}) AS solves`, { userId }),
+        run("MATCH (a:Topic)-[:PREREQUISITE_OF]->(b:Topic) RETURN a.name AS from, b.name AS to"),
+        // A problem in two repos counts once, in the month it was first solved, in the solver's own time zone.
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
+            WITH p, min(datetime(r.solvedAt)) AS at
+            RETURN substring(toString(at), 0, 7) AS month, count(*) AS solved ORDER BY month`, { userId }),
+    ])
+
+    const difficulty = { Easy: 0, Medium: 0, Hard: 0 }
+    for (const t of totals) difficulty[t.difficulty] = t.n
+    const solved = difficulty.Easy + difficulty.Medium + difficulty.Hard
+
+    const insights = buildInsights(stats, prereqs.map(p => [p.from, p.to]))
+
+    // For each topic to learn next: 3 free problems the user hasn't solved. Easy ones for an
+    // untouched topic, medium otherwise; fewest tags first (the topic is the main idea), then
+    // highest acceptance.
+    const picks = await run(`UNWIND $topics AS topic
+        MATCH (:Topic {name: topic.name})<-[:TAGGED]-(p:Problem)
+        WHERE p.acRate IS NOT NULL AND NOT p.paidOnly
+            AND NOT EXISTS { (:User {id: $userId})-[:SOLVED]->(p) }
+        WITH topic, p ORDER BY p.difficulty = topic.target DESC, COUNT { (p)-[:TAGGED]->() } ASC, p.acRate DESC
+        RETURN topic.name AS name, collect(p {.slug, .title, .difficulty})[0..3] AS problems`,
+        { userId, topics: insights.focus.map(f => ({ name: f.topic, target: f.level === "none" ? "Easy" : "Medium" })) })
+    const byTopic = Object.fromEntries(picks.map(p => [p.name, p.problems]))
+    insights.focus.forEach(f => { f.problems = byTopic[f.topic] || [] })
+
+    return { solved, difficulty, activity, ...insights }
+}
+
+module.exports = { buildInsights, getInsights }
