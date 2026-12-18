@@ -235,8 +235,12 @@ CodeInsight/
 │   │   ├── routes/               /api/auth, /api/repos, /api/insights
 │   │   ├── graph/taxonomy.js     The topic prerequisite tree
 │   │   └── services/             github.js, parse.js, leetcode.js, sync.js, insights.js
+│   ├── scripts/                  build-dataset.js: the ML dataset from public LeetHub repos
 │   ├── test/                     Unit tests
 │   └── .env.example
+│
+├── ml-service/                   ML work: dataset docs now, models and a FastAPI service next
+│   └── data/                     The built dataset (gitignored)
 │
 └── README.md
 ```
@@ -268,6 +272,8 @@ CodeInsight/
 
 ### Stage 3: ML intelligence
 
+* [x] Dataset of solve histories from public LeetHub repos ([ml-service/README.md](ml-service/README.md))
+* [ ] Evaluation setup and baselines
 * [ ] Feature engineering
 * [ ] Skill profiling and clustering
 * [ ] Weakness pattern detection

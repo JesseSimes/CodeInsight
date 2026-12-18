@@ -6,3 +6,6 @@ build/
 
 # Private notes with platform API keys
 API_KEYS.md
+
+# ML dataset: built locally by server/scripts/build-dataset.js, holds real people's solve histories
+ml-service/data/
