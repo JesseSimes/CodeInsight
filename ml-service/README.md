@@ -7,8 +7,8 @@ There are two datasets:
 | | Codeforces (main) | LeetHub (LeetCode) |
 |---|---|---|
 | Source | Public dataset, downloaded | Built by us from public GitHub repos |
-| Users | 14,957 | up to 1,000 (`--target`) |
-| Rows | 17.6M submissions | one row per solved problem |
+| Users | 14,957 | 1,000 (`--target`, can grow) |
+| Rows | 17.6M submissions | 139,986 solved problems (one row each) |
 | Failed attempts | Yes: every verdict (45% OK, 40% wrong answer, ...) | No: LeetHub only commits accepted solutions |
 | Topics | 38 Codeforces tags, 86% of submissions tagged | LeetCode topic tags, the same as the app |
 | Use | Train and compare models | Check results on the app's own platform |
@@ -35,6 +35,8 @@ What's in it: 17,607,999 submissions by 14,957 users on 30,614 problems, from Fe
 ## LeetHub dataset
 
 `server/scripts/build-dataset.js` collects it from public GitHub repos made by [LeetHub](https://github.com/QasimWani/LeetHub). It finds them by LeetHub's default description, "Collection of LeetCode questions to ace the coding interview". GitHub reports about 19,000 matches; the month-by-month search reaches 14,906 of them (busy months are capped at 1,000 results), which is far more than needed. Each repo goes through the same pipeline the app uses for linked repos (blobless clone, `git log`, file-to-problem matching), so the dataset and the app read repos the same way.
+
+What's in the current build: 1,000 users (from 1,169 repos tried; 169 had under 20 problems) with 139,986 solves of 3,446 different problems, every one dated, from 2020 to 2026. A median user has solved 92 problems (10% under 30, 10% over 309).
 
 ### Building it
 
