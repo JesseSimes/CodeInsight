@@ -2,360 +2,309 @@
 
 > **Understand how you code. Discover what you need to learn next.**
 
-CodeInsight is an AI-powered coding analytics platform that analyzes a developer's problem-solving history across coding platforms to identify strengths, weaknesses, patterns, and opportunities for improvement.
+CodeInsight analyzes a developer's problem-solving history and turns it into a picture of their strengths, weaknesses and next steps.
 
-The platform brings coding activity into one place and transforms raw problem-solving data into meaningful insights and personalized learning recommendations.
+You link a GitHub repository of LeetCode solutions (for example one kept in sync by [LeetHub](https://github.com/QasimWani/LeetHub)). CodeInsight reads every solution in it, matches each one to its LeetCode problem, and builds a **Neo4j knowledge graph** of the problems you solved, the topics they belong to, and how those topics depend on each other. From that graph it shows what you are good at, what is holding you back, and exactly which topic and problems to practice next.
 
 ---
 
 ## 🚀 Vision
 
-Developers solve hundreds of coding problems, but most platforms only show basic statistics such as solved counts, rankings, and difficulty distribution.
+Coding platforms show solved counts, rankings and a difficulty split. CodeInsight goes further and answers questions like:
 
-**CodeInsight goes further.**
-
-It aims to answer questions such as:
-
-* Which programming topics am I strongest at?
-* Which topics consistently cause me problems?
-* Do I perform better with easy, medium, or hard problems?
-* How consistent is my problem-solving?
-* Which patterns appear in my failed attempts?
-* Which skills are improving over time?
-* What should I practice next?
-* What difficulty level should I attempt next?
+* Which topics am I strongest at, and which are weak?
+* Is a topic weak because I never practiced it, or because I stopped a long time ago?
+* Which weak topic is the root cause that holds back the topics built on it?
+* What should I learn next, and which problems should I solve to do it?
+* How has my practice changed over time?
 
 ---
 
-## ✨ Planned Features
+## ✨ Features
 
-### 🔐 Authentication
+### Working now
 
-* User registration
-* Secure password hashing
-* JWT-based authentication
-* Protected routes
-* User profiles
+* **Accounts**: sign up and log in with a hashed password and a JWT session.
+* **Repo linking**: link any public GitHub repo as `owner/name` or its URL; sync or remove it at any time.
+* **Repo traversal**: reads every solution file and its commit history, in any common language (Python, Java, C++, C, JavaScript, TypeScript, Go, Rust, Kotlin, Swift, C#, Ruby, Scala, PHP, SQL, Dart).
+* **Problem matching**: works with LeetHub folders (`0001-two-sum/two-sum.py`), flat folders (`C++/two-sum.cpp`) and camelCase names (`3SumClosest/3SumClosest.cpp`, `LRUCache.cpp`).
+* **Knowledge graph**: users, problems, topics and a 35-topic prerequisite tree in Neo4j.
+* **Analysis**: a score and level for every topic, strengths, weaknesses with the reason, and a "learn next" list with recommended problems.
+* **Dashboard**: headline numbers, an activity chart, a difficulty split, most practiced topics and what to learn next.
+* **Analytics**: the same charts plus an interactive **knowledge tree**, with every topic placed by prerequisite depth and coloured by your level. Hover a topic to trace what it builds on and unlocks.
+* Light and dark themes, and layouts that work down to phone width.
 
-### 📊 Coding Analytics
+### Planned
 
-* Problem-solving statistics
-* Topic-wise performance
-* Difficulty-wise performance
-* Success and failure analysis
-* Attempt analysis
-* Coding activity trends
-* Platform comparison
-* Consistency tracking
-* Strength identification
-* Weakness identification
-
-### 🤖 AI / Machine Learning
-
-CodeInsight will use machine learning to identify deeper patterns in coding behavior.
-
-Planned capabilities include:
-
-* Problem/topic classification
-* Skill profiling
-* Weakness pattern detection
-* Performance clustering
-* Difficulty prediction
-* Personalized coding insights
-* Learning recommendations
-
-### 🎯 Personalized Learning
-
-Based on a user's coding history, CodeInsight will eventually generate:
-
-* Recommended problems
-* Target topics
-* Difficulty progression
-* Personalized learning paths
-* Weekly coding goals
-* Skill improvement suggestions
+* More platforms (Codeforces, HackerRank and others)
+* Private repos through GitHub sign-in
+* Success/failure and attempt analysis, consistency tracking
+* A Python machine-learning service for skill profiling, weakness patterns and difficulty prediction
+* Learning paths, weekly goals and progress tracking
 
 ---
 
 ## 🏗️ Architecture
 
-CodeInsight is designed as a modular full-stack application.
-
 ```text
                     ┌──────────────────────┐
-                    │      React Client    │
-                    │   Dashboard / UI     │
+                    │     React client     │
+                    │  Dashboard / charts  │
                     └──────────┬───────────┘
-                               │
+                               │ REST + JWT
                                ▼
                     ┌──────────────────────┐
-                    │   Node.js + Express  │
-                    │      REST API        │
-                    └───────┬───────┬──────┘
-                            │       │
-                ┌───────────┘       └────────────┐
-                ▼                                ▼
-      ┌──────────────────┐             ┌──────────────────────┐
-      │    MongoDB       │             │  GitHub repo sync     │
-      │ Users / Repos    │             │  + LeetCode metadata  │
-      └──────────────────┘             └──────────┬───────────┘
-                                                  ▼
-                                       ┌──────────────────────┐
-                                       │  Neo4j knowledge     │
-                                       │  graph + scoring     │
-                                       └──────────────────────┘
+                    │  Node.js + Express   │
+                    │       REST API       │
+                    └───┬──────────────┬───┘
+                        │              │
+            ┌───────────┘              └────────────┐
+            ▼                                       ▼
+  ┌──────────────────┐                  ┌──────────────────────┐
+  │     MongoDB      │                  │  git clone (GitHub)  │
+  │  users, linked   │                  │  LeetCode GraphQL    │
+  │  repos, status   │                  └──────────┬───────────┘
+  └──────────────────┘                             ▼
+                                        ┌──────────────────────┐
+                                        │   Neo4j knowledge    │
+                                        │   graph + scoring    │
+                                        └──────────────────────┘
+```
+
+* **MongoDB** stores accounts and linked repos (sync status, problem count, last error).
+* **Neo4j** stores everything the analysis reads: problems, topics, prerequisites and what each user solved.
+
+### The graph
+
+```text
+(:User {id})-[:SOLVED {repo, languages, solvedAt, attempts}]->(:Problem {slug, title, difficulty, acRate, paidOnly})
+(:Problem)-[:TAGGED]->(:Topic {name})
+(:Topic)-[:PREREQUISITE_OF]->(:Topic)        # the knowledge tree, server/src/graph/taxonomy.js
+(:Catalog {loadedAt})                         # when the LeetCode problem list was last loaded
 ```
 
 ### How the analysis works
 
-1. **Repo traversal** (`server/src/services/github.js`, `parse.js`): a blobless `git clone` (commits and file names, no contents, about 4 MB for 1,600 problems) lists every file and its commit history, with no GitHub API rate limit. Each solution file's folder and file name become candidate problem slugs (`0001-two-sum/two-sum.py` → `two-sum`). The first commit of a solution is its solve date, and the number of commits is its attempts (LeetHub commits once per accepted submission). The server needs `git` installed.
-2. **Problem catalog** (`leetcode.js`, `loadCatalog` in `sync.js`): on start, and again whenever the copy is over a week old, the server loads LeetCode's whole problem set (about 4,100 problems: title, difficulty, acceptance rate, paid-only, topic tags) into Neo4j from the public GraphQL API. This takes about 40 requests. Syncs then match files against the graph without any extra lookups; a problem released since the last load is looked up on its own.
-3. **Graph** (`sync.js`):
-   ```text
-   (:User)-[:SOLVED {repo, languages, solvedAt, attempts}]->(:Problem {difficulty, acRate, paidOnly})-[:TAGGED]->(:Topic)
-   (:Topic)-[:PREREQUISITE_OF]->(:Topic)     # the knowledge tree, server/src/graph/taxonomy.js
-   ```
-4. **Scoring** (`insights.js`): each solved problem in a topic is worth easy 1, medium 2 or hard 3, halved for every year since it was first solved, so skills you stopped practicing fade (a solve from two years ago counts a quarter). The level is none / weak (< 4) / developing (< 10) / strong.
-   * **Strengths**: the top strong topics.
-   * **Weaknesses**: knowledge-tree topics that are weak, or where only easy problems have been solved.
-   * **Learn next**: the learning frontier. These are weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. A weak DP caused by weak Recursion shows up as "learn Recursion", because Recursion is the root cause.
-   * **Recommended problems**: 3 free, unsolved problems for each "Learn next" topic. Easy for a topic the user hasn't started, medium otherwise. Problems where the topic is the main idea (fewest tags) come first, then those with the highest acceptance rate.
-   * **Activity**: new problems solved per month, in the solver's own time zone (taken from each commit).
+1. **Reading a repo** (`server/src/services/github.js`). The server makes a *blobless* `git clone`: commit history and file names, but no file contents. Even a 7,900-file repo reads in about 16 seconds, and there is no GitHub API rate limit. `git log --no-renames` then gives the commit dates of every file. A read is stopped after 60 seconds, and the temporary folder is always removed.
+2. **Matching files to problems** (`parse.js`). Each solution file's folder and file name are turned into possible problem slugs: numbered prefixes are removed, camelCase is split, and numbers are kept where they belong (`3Sum`, `01-matrix`). The longest one that is a real LeetCode problem wins, so `bestTimeToBuyAndSellStock.III.cpp` counts as part III, not part I.
+3. **The problem list** (`leetcode.js`, `loadCatalog` in `sync.js`). On start, and whenever its copy is more than a week old, the server loads LeetCode's whole problem set (about 4,100 problems with difficulty, acceptance rate and topic tags) into Neo4j from LeetCode's public GraphQL API. Syncs match against it with no extra requests.
+4. **Dates and attempts**. LeetHub commits once per accepted submission, so the first commit of a solution is its solve date and the number of commits is its attempts. Dates from before a folder was renamed still count. Months use the solver's own time zone, taken from each commit.
+5. **Scoring** (`insights.js`). Each solved problem in a topic is worth easy 1, medium 2 or hard 3, **halved for every year since it was solved**, so skills you stopped practicing fade. A topic's level is *weak* below 4 points, *developing* below 10, and *strong* from 10.
+   * **Strengths**: your strong topics.
+   * **Weaknesses**: knowledge-tree topics that are weak (because of too few problems, or because they were last practiced long ago), or where you have only solved easy problems.
+   * **Learn next**: weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. If Dynamic Programming is weak because Recursion is weak, it says to learn Recursion.
+   * **Recommended problems**: 3 free problems you haven't solved for each "learn next" topic. Easy ones for a topic you haven't started, medium otherwise. Problems that are mainly about that topic (fewest tags) come first, then the most accepted.
+   * **Knowledge tree depth**: the longest chain of prerequisites above a topic, so each topic is drawn after everything it builds on.
 
-### Running locally
+---
+
+## 💻 Running locally
+
+### What you need
+
+* **Node.js** 20.19 or newer (the client uses Vite 8)
+* **Git**: the server runs `git` to read repos
+* **Docker**, for Neo4j and MongoDB (or install both yourself)
+
+### 1. Start the databases
+
+The first time, create both containers:
 
 ```bash
 docker run -d --name codeinsight-neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:5
-cd server && cp .env.example .env && npm install && npm run dev   # npm test runs the unit tests
-cd client/capstone && npm install && npm run dev
+docker run -d --name codeinsight-mongo -p 27017:27017 mongo:7
 ```
+
+After that, start them again with:
+
+```bash
+docker start codeinsight-neo4j codeinsight-mongo
+```
+
+If `docker run` says the name is already in use, the container already exists: use `docker start` instead.
+
+### 2. Start the API server
+
+```bash
+cd server
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `JWT_SECRET` in `.env` to any long random string. The server runs on <http://localhost:3000>. The first time it starts, it loads the LeetCode problem list, which takes a minute or two and ends with `Loaded … LeetCode problems`. Until then, syncing a repo asks you to try again in a minute.
+
+### 3. Start the client
+
+In a second terminal:
+
+```bash
+cd client/capstone
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>, create an account, go to **Coding accounts** and link a public repo such as `haoel/leetcode`. Then open the **Overview** or **Analytics** page.
+
+### Environment variables
+
+`server/.env`:
+
+| Variable | Default in `.env.example` | What it is |
+|---|---|---|
+| `PORT` | `3000` | API port |
+| `CLIENT_URL` | `http://localhost:5173` | The only origin allowed by CORS |
+| `MONGODB_URI` | `mongodb://localhost:27017/codeinsight` | MongoDB database |
+| `JWT_SECRET` | `change-me` | Signs login tokens: change it |
+| `NEO4J_URI` | `bolt://localhost:7687` | Neo4j connection |
+| `NEO4J_USER` / `NEO4J_PASSWORD` | `neo4j` / `password` | Neo4j login, matching the `docker run` above |
+
+The client reads `VITE_API_URL` (default `http://localhost:3000`) if the API runs somewhere else.
+
+### Tests and checks
+
+```bash
+cd server && npm test             # unit tests: file matching, git log parsing, scoring, tree depth
+cd client/capstone && npm run lint
+cd client/capstone && npm run build
+```
+
+### Looking at the graph
+
+Open the Neo4j browser at <http://localhost:7474> (user `neo4j`, password `password`) and try:
+
+```cypher
+// The knowledge tree
+MATCH p=(:Topic)-[:PREREQUISITE_OF*]->(:Topic) RETURN p
+
+// What one user solved in a topic
+MATCH (u:User)-[s:SOLVED]->(p:Problem)-[:TAGGED]->(:Topic {name: "Dynamic Programming"})
+RETURN u.id, p.title, p.difficulty, s.solvedAt LIMIT 25
+```
+
+---
+
+## 🔌 API
+
+Every route is under `/api`. All routes except register and login need an `Authorization: Bearer <token>` header.
+
+| Method | Route | What it does |
+|---|---|---|
+| `POST` | `/auth/register` | Create an account (`name`, `email`, `password`) |
+| `POST` | `/auth/login` | Log in, returns a JWT |
+| `GET` | `/auth/me` | The signed-in user |
+| `GET` | `/repos` | Your linked repos and their sync status |
+| `POST` | `/repos` | Link a repo (`url`: `owner/name` or a GitHub URL) and sync it |
+| `POST` | `/repos/:id/sync` | Sync a repo again |
+| `DELETE` | `/repos/:id` | Unlink a repo and remove its solves from the graph |
+| `GET` | `/insights` | Totals, activity, topic scores, strengths, weaknesses, learn next and the knowledge tree |
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend
-
-* React
-* JavaScript
-* HTML
-* CSS
-* GSAP / Three.js where appropriate
-
-### Backend
-
-* Node.js
-* Express.js
-* REST APIs
-* JWT
-* bcrypt
-
-### Database
-
-* MongoDB
-* Mongoose
-* Neo4j (knowledge graph)
-
-### AI / Machine Learning
-
-* Python
-* FastAPI
-* Pandas
-* NumPy
-* Scikit-learn
-* NLP libraries where required
-
-### Development & Testing
-
-* Git
-* GitHub
-* Postman
-* MongoDB Compass
-* VS Code
-
----
-
-## 📦 Data Model
-
-CodeInsight uses a normalized internal representation for coding submissions so that analytics and ML systems remain independent of the original coding platform.
-
-A submission can contain information such as:
-
-```text
-platform
-userId
-problemId
-problemTitle
-difficulty
-topics
-status
-language
-submittedAt
-attempts
-solveTime
-```
-
-This allows the analytics engine to work with data from different sources without depending directly on a particular platform.
-
----
-
-## 🔄 Development Roadmap
-
-The project is being developed in four major stages.
-
-### Stage 1 — Data & Platform Foundation
-
-* [x] Project setup
-* [x] Express server
-* [x] MongoDB connection
-* [x] User model
-* [x] User registration API
-* [x] Password hashing
-* [x] Login API
-* [x] JWT authentication
-* [x] Protected routes
-* [x] React authentication UI
-* [x] User dashboard
-* [x] Coding platform data import (GitHub repos of LeetCode solutions)
-
-### Stage 2 — Coding Analytics Engine
-
-* [ ] Submission normalization
-* [x] Topic-wise analysis
-* [x] Difficulty analysis
-* [ ] Success/failure analysis
-* [ ] Attempt analysis
-* [x] Coding activity trends
-* [ ] Platform comparison
-* [ ] Consistency analysis
-* [x] Strength detection
-* [x] Weakness detection (Neo4j knowledge graph)
-
-### Stage 3 — ML Intelligence
-
-* [ ] Feature engineering
-* [ ] Topic classification
-* [ ] Skill profiling
-* [ ] Clustering
-* [ ] Weakness pattern detection
-* [ ] Difficulty prediction
-* [ ] Model evaluation
-* [ ] Python ML API
-* [ ] Node.js ↔ ML service integration
-
-### Stage 4 — Personalized Learning
-
-* [ ] Personalized recommendations
-* [x] Recommended problems
-* [ ] Difficulty progression
-* [ ] Learning paths
-* [ ] Weekly goals
-* [ ] AI-generated insights
-* [ ] Progress tracking
-
----
-
-## 🔐 Security
-
-Security is an important part of the platform.
-
-The application is designed to use:
-
-* Password hashing with bcrypt
-* JWT authentication
-* Environment variables for secrets
-* Protected API routes
-* Input validation
-* Secure database access
-* No storage of third-party platform passwords
-
-Platform integrations will use authorized APIs or supported data-import mechanisms where available.
+* **Frontend**: React 19, Vite, plain CSS with design tokens, GSAP; charts are hand-built in HTML and SVG
+* **Backend**: Node.js, Express 5, JWT, bcrypt
+* **Databases**: MongoDB with Mongoose, and Neo4j 5 with `neo4j-driver`
+* **Data sources**: `git` for repos, LeetCode's public GraphQL API for problem data
+* **Testing**: Node's built-in test runner, ESLint
+* **Planned ML service**: Python, FastAPI, pandas, scikit-learn
 
 ---
 
 ## 📁 Project Structure
 
-The project is organized to keep the frontend, backend, and ML components modular.
-
 ```text
 CodeInsight/
-│
-├── client/
-│   └── React application
+├── client/capstone/              React app (Vite)
+│   └── src/
+│       ├── pages/                Landing, Login, Signup, Dashboard, Analytics, Accounts, Settings
+│       ├── components/           Charts.jsx, KnowledgeTree.jsx, layout and UI pieces
+│       ├── layouts/              App shell and auth layout
+│       ├── lib/                  API client, auth, router, theme, activity helpers
+│       └── styles/               Design tokens and page styles
 │
 ├── server/
+│   ├── server.js                 Starts the API, connects the databases, loads the problem list
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   └── app.js
-│   │
-│   ├── server.js
-│   ├── package.json
-│   └── .env
-│
-├── ml-service/
-│   ├── models/
-│   ├── services/
-│   ├── preprocessing/
-│   └── main.py
+│   │   ├── app.js                Express app, CORS, routes
+│   │   ├── config/               MongoDB and Neo4j connections
+│   │   ├── controller/           Auth, repo and insight handlers
+│   │   ├── middleware/           JWT check
+│   │   ├── models/               User and Repo (MongoDB)
+│   │   ├── routes/               /api/auth, /api/repos, /api/insights
+│   │   ├── graph/taxonomy.js     The topic prerequisite tree
+│   │   └── services/             github.js, parse.js, leetcode.js, sync.js, insights.js
+│   ├── test/                     Unit tests
+│   └── .env.example
 │
 └── README.md
 ```
 
 ---
 
-## 🧪 API Development
+## 🔄 Development Roadmap
 
-The backend APIs are developed and tested using **Postman** before frontend integration.
+### Stage 1: Data and platform foundation
 
-Example registration endpoint:
+* [x] Express server, MongoDB connection, user model
+* [x] Registration and login with hashed passwords and JWT
+* [x] Protected routes and React authentication UI
+* [x] User dashboard
+* [x] Coding platform data import (GitHub repos of LeetCode solutions)
 
-```http
-POST /api/auth/register
-```
+### Stage 2: Coding analytics engine
 
-Example request:
+* [x] Topic-wise analysis
+* [x] Difficulty analysis
+* [x] Coding activity trends
+* [x] Strength detection
+* [x] Weakness detection (Neo4j knowledge graph)
+* [x] Knowledge tree visual
+* [ ] Success/failure analysis
+* [ ] Attempt analysis
+* [ ] Platform comparison
+* [ ] Consistency analysis
 
-```json
-{
-  "name": "Jesse",
-  "email": "jesse@example.com",
-  "password": "your-password"
-}
-```
+### Stage 3: ML intelligence
 
----
+* [ ] Feature engineering
+* [ ] Skill profiling and clustering
+* [ ] Weakness pattern detection
+* [ ] Difficulty prediction
+* [ ] Python ML API and Node.js integration
 
-## 📈 Long-Term Goal
+### Stage 4: Personalized learning
 
-CodeInsight aims to become more than a coding statistics dashboard.
-
-The goal is to build an intelligent developer learning system that understands **how a person solves problems**, identifies the areas holding them back, and continuously adapts their learning path.
-
-```text
-Coding Activity
-       ↓
-Data Collection
-       ↓
-Normalization
-       ↓
-Analytics
-       ↓
-Machine Learning
-       ↓
-Skill Profile
-       ↓
-Personalized Recommendations
-       ↓
-Better Problem Solving
-```
+* [x] Recommended problems
+* [x] Learn-next topics from the knowledge tree
+* [ ] Difficulty progression
+* [ ] Learning paths
+* [ ] Weekly goals and progress tracking
 
 ---
 
-## 👨‍💻 Author
+## ⚠️ Known Limits
+
+* Only **public** repos can be read for now.
+* File names that abbreviate the problem (`climbStairs` for *Climbing Stairs*) or use an old problem name can't be matched. In `haoel/leetcode` that is about 8% of files; LeetHub repos match fully.
+* A problem released since the last weekly load of the problem list is skipped until the next load.
+* LeetCode is the only platform so far.
+
+---
+
+## 🔐 Security
+
+* Passwords are hashed with bcrypt; sessions use signed JWTs.
+* Secrets live in environment variables, never in the code.
+* Every repo and insight route requires a valid token, and a bad token gets `401`.
+* CORS only allows the configured client URL.
+* Repo links are checked before use, and only `github.com` repos are accepted.
+* CodeInsight never asks for or stores a password for GitHub or LeetCode.
+
+---
+
+## 👨‍💻 Authors
 
 **Jesse Priyanshu Simes**
 Software Engineering · AI/ML · Full-Stack Development
@@ -370,6 +319,6 @@ Software Engineering: Testing and creating end-to-end pipelines
 
 ## 📌 Project Status
 
-🚧 **Currently in active development**
+🚧 **In active development.**
 
-The project is currently focused on building the authentication, backend, database, and core platform foundation before implementing the analytics and ML layers.
+Authentication, GitHub repo sync, the Neo4j knowledge graph, the analysis and the dashboard all work end to end. Next up: more platforms, deeper attempt analysis, and the machine-learning service.
