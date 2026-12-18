@@ -27,9 +27,7 @@ const authMiddleware = (req,res,next) =>{
         next();
         
     } catch (error) {
-        console.log("Internal server error", error)
-
-        res.status(500).json({
+        res.status(401).json({
             message:"Invaild or expired token"
         })
     }

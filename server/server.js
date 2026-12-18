@@ -4,7 +4,7 @@ const connectDB = require("./src/config/db")
 const { connectGraph } = require("./src/config/neo4j")
 
 let dataBase = process.env.MONGODB_URI
-let port = process.env.PORT || 4000
+let port = process.env.PORT || 3000
 
 connectDB();
 connectGraph();

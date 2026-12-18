@@ -5,7 +5,7 @@ const cors = require('cors')
 const app = express()
 
 app.use(cors({
-    origine: "http://localhost:5173/"
+    origin: process.env.CLIENT_URL || "http://localhost:5173"
 }))
 
 
