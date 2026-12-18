@@ -95,18 +95,37 @@ CodeInsight is designed as a modular full-stack application.
                             │       │
                 ┌───────────┘       └────────────┐
                 ▼                                ▼
-      ┌──────────────────┐             ┌──────────────────┐
-      │    MongoDB       │             │  Platform Data   │
-      │ Users / Submissions│            │    Ingestion     │
-      └──────────────────┘             └──────────────────┘
-                                                │
-                                                ▼
-                                     ┌────────────────────┐
-                                     │ Python ML Service   │
-                                     │ FastAPI             │
-                                     │ Pandas / NumPy      │
-                                     │ Scikit-learn / NLP  │
-                                     └────────────────────┘
+      ┌──────────────────┐             ┌──────────────────────┐
+      │    MongoDB       │             │  GitHub repo sync     │
+      │ Users / Repos    │             │  + LeetCode metadata  │
+      └──────────────────┘             └──────────┬───────────┘
+                                                  ▼
+                                       ┌──────────────────────┐
+                                       │  Neo4j knowledge     │
+                                       │  graph + scoring     │
+                                       └──────────────────────┘
+```
+
+### How the analysis works
+
+1. **Repo traversal** (`server/src/services/github.js`, `parse.js`): one GitHub Trees API call lists every file. Each solution file's folder and file name become candidate problem slugs (`0001-two-sum/two-sum.py` → `two-sum`).
+2. **Enrichment** (`leetcode.js`): each new slug is looked up on LeetCode's public GraphQL API for its title, difficulty and topic tags. Problems are cached in Neo4j, so each one is only looked up once across all users.
+3. **Graph** (`sync.js`):
+   ```text
+   (:User)-[:SOLVED {repo, languages}]->(:Problem {difficulty})-[:TAGGED]->(:Topic)
+   (:Topic)-[:PREREQUISITE_OF]->(:Topic)     # the knowledge tree, server/src/graph/taxonomy.js
+   ```
+4. **Scoring** (`insights.js`): each topic scores easy 1 + medium 2 + hard 3 per solved problem. The level is none / weak (< 4) / developing (< 10) / strong.
+   * **Strengths**: the top strong topics.
+   * **Weaknesses**: knowledge-tree topics that are weak, or where only easy problems have been solved.
+   * **Learn next**: the learning frontier. These are weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. A weak DP caused by weak Recursion shows up as "learn Recursion", because Recursion is the root cause.
+
+### Running locally
+
+```bash
+docker run -d --name codeinsight-neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:5
+cd server && cp .env.example .env && npm install && npm run dev   # npm test runs the unit tests
+cd client/capstone && npm install && npm run dev
 ```
 
 ---
@@ -133,6 +152,7 @@ CodeInsight is designed as a modular full-stack application.
 
 * MongoDB
 * Mongoose
+* Neo4j (knowledge graph)
 
 ### AI / Machine Learning
 
@@ -194,20 +214,20 @@ The project is being developed in four major stages.
 * [x] Protected routes
 * [x] React authentication UI
 * [x] User dashboard
-* [ ] Coding platform data import
+* [x] Coding platform data import (GitHub repos of LeetCode solutions)
 
 ### Stage 2 — Coding Analytics Engine
 
 * [ ] Submission normalization
-* [ ] Topic-wise analysis
-* [ ] Difficulty analysis
+* [x] Topic-wise analysis
+* [x] Difficulty analysis
 * [ ] Success/failure analysis
 * [ ] Attempt analysis
 * [ ] Coding activity trends
 * [ ] Platform comparison
 * [ ] Consistency analysis
-* [ ] Strength detection
-* [ ] Weakness detection
+* [x] Strength detection
+* [x] Weakness detection (Neo4j knowledge graph)
 
 ### Stage 3 — ML Intelligence
 

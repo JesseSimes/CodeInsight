@@ -1,24 +1,30 @@
+import { useEffect, useState } from 'react'
 import Link from '../components/Link'
 import PageHeader from '../components/PageHeader'
 import Badge from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
 import Panel from '../components/ui/Panel'
 import { buttonClass } from '../components/ui/buttonClass'
+import { listRepos } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { firstName, formatIssuedAt } from '../lib/format'
-import { CONNECTIONS_AVAILABLE, PLATFORMS } from '../lib/platforms'
 
 export default function Dashboard() {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const name = firstName(user?.name)
-  const connectedCount = 0 // No backend endpoint for coding accounts yet.
+  const [repos, setRepos] = useState([])
+  useEffect(() => {
+    listRepos(token).then((r) => setRepos(r.data)).catch(() => {})
+  }, [token])
+  const synced = repos.filter((r) => r.status === 'synced')
+  const solvedCount = synced.reduce((n, r) => n + r.solvedCount, 0)
   const sessionStarted = formatIssuedAt(user?.iat)
 
   const steps = [
     { done: true, title: 'Create your CodeInsight account', detail: user?.email ? `Signed in as ${user.email}` : 'You are signed in' },
-    { done: false, title: 'Connect a coding account', detail: 'Link the platform where you practice.', badge: CONNECTIONS_AVAILABLE ? null : 'Not available yet' },
-    { done: false, title: 'Sync your submission history', detail: 'CodeInsight reads your solved problems and attempts.' },
-    { done: false, title: 'Review your first analysis', detail: 'Topics, difficulty and consistency, built from your own data.' },
+    { done: repos.length > 0, title: 'Link a GitHub repository', detail: 'The repo where your LeetCode solutions are synced.' },
+    { done: synced.length > 0, title: 'Sync your solved problems', detail: 'CodeInsight walks the repo and builds your knowledge graph.' },
+    { done: solvedCount > 0, title: 'Review your analysis', detail: 'Strengths, weaknesses and what to learn next.' },
   ]
 
   return (
@@ -32,16 +38,18 @@ export default function Dashboard() {
         <div className="stack">
           <section className="hero-panel" aria-labelledby="analysis-empty-title">
             <EmptyState
-              code="0 submissions synced"
-              title={<span id="analysis-empty-title">No coding activity to analyze yet</span>}
+              code={`${solvedCount} problems synced`}
+              title={<span id="analysis-empty-title">{solvedCount ? 'Your knowledge graph is ready' : 'No coding activity to analyze yet'}</span>}
               actions={
                 <>
                   <Link to="/accounts" className={buttonClass()}>Set up coding accounts</Link>
-                  <Link to="/analytics" className={buttonClass({ variant: 'secondary' })}>What Analytics will show</Link>
+                  <Link to="/analytics" className={buttonClass({ variant: 'secondary' })}>Open analytics</Link>
                 </>
               }
             >
-              Activity, difficulty and topic charts appear here once a coding account is connected and synced. CodeInsight never fills this space with estimates or sample numbers.
+              {solvedCount
+                ? 'See your strongest topics, your weak spots and the topic to learn next on the Analytics page.'
+                : 'Link a GitHub repository of LeetCode solutions to build your analysis. CodeInsight never fills this space with estimates or sample numbers.'}
             </EmptyState>
           </section>
 
@@ -67,18 +75,19 @@ export default function Dashboard() {
         <div className="stack">
           <Panel
             title="Coding accounts"
-            description={`${connectedCount} of ${PLATFORMS.length} connected`}
+            description={`${repos.length} linked`}
             action={<Link to="/accounts" className="text-link" style={{ fontSize: 'var(--fs-sm)' }}>Manage</Link>}
           >
             <ul className="platform-list" role="list">
-              {PLATFORMS.map((platform) => (
-                <li key={platform.id} className="platform-row">
-                  <span className="platform-mono" aria-hidden="true">{platform.mono}</span>
+              {repos.length === 0 && <li className="platform-meta">No repositories linked yet.</li>}
+              {repos.map((repo) => (
+                <li key={repo._id} className="platform-row">
+                  <span className="platform-mono" aria-hidden="true">GH</span>
                   <span>
-                    <span className="platform-name">{platform.name}</span>
-                    <span className="platform-meta" style={{ display: 'block' }}>Never synced</span>
+                    <span className="platform-name">{repo.owner}/{repo.name}</span>
+                    <span className="platform-meta" style={{ display: 'block' }}>{repo.solvedCount} problems</span>
                   </span>
-                  <span className="platform-side"><Badge tone="neutral">Not connected</Badge></span>
+                  <span className="platform-side"><Badge tone={repo.status === 'synced' ? 'success' : 'warning'}>{repo.status}</Badge></span>
                 </li>
               ))}
             </ul>
