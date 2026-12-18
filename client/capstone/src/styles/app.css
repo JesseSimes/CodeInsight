@@ -661,3 +661,333 @@
   display: block;
   margin-top: var(--s-2);
 }
+
+/* ---------- Dashboard stats and charts ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--s-4);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.stat-label {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.stat-value {
+  color: var(--text);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+}
+
+.stat-detail {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.chart {
+  position: relative;
+}
+
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+
+.chart-note {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.range-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-sunken);
+}
+
+.range-toggle button {
+  padding: var(--s-1) var(--s-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.range-toggle button:hover {
+  color: var(--text);
+}
+
+.range-toggle button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+/* Column chart: gridlines behind, columns on top, labels below. */
+.column-chart {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: 180px auto;
+}
+
+.chart-grid {
+  grid-area: 1 / 1 / 2 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.chart-grid span {
+  position: relative;
+  height: 0;
+  border-top: 1px solid var(--grid-line);
+}
+
+.chart-grid span:last-child {
+  border-top-color: var(--border-strong); /* baseline */
+}
+
+.chart-grid em {
+  position: absolute;
+  top: -0.6em;
+  left: 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.chart-columns {
+  grid-area: 1 / 2 / 2 / 3;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.chart-col {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 4px 4px 0 0;
+}
+
+.chart-col.is-active {
+  background: var(--accent-soft);
+}
+
+.chart-bar {
+  width: min(100%, 28px);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+
+.chart-labels {
+  grid-column: 2;
+  display: flex;
+  gap: 2px;
+  padding-top: var(--s-2);
+}
+
+.chart-labels span {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chart-tip strong {
+  color: var(--text);
+}
+
+/* Difficulty: one segmented bar, 2px surface gaps between fills. */
+.seg-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+
+.seg-bar > span {
+  min-width: 4px;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.seg-bar > span:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.seg-bar > span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.seg-bar > span.is-dim {
+  opacity: 0.35;
+}
+
+.diff-easy { background: var(--diff-easy); }
+.diff-medium { background: var(--diff-medium); }
+.diff-hard { background: var(--diff-hard); }
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.diff-rows {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diff-rows li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 3.5em;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+.diff-rows li.is-active {
+  background: var(--surface-hover);
+}
+
+.diff-name {
+  color: var(--text-muted);
+}
+
+.diff-count {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-share {
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-4);
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* Topic bars: name, a difficulty-split bar scaled to the top topic, total. */
+.topic-bars {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-bars li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(90px, 32%) minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 6px var(--s-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+.topic-bars li.is-active {
+  background: var(--surface-hover);
+}
+
+.topic-name {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic-fill {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.topic-fill > span {
+  min-width: 2px;
+}
+
+.topic-fill > span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.topic-total {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.topic-tip {
+  bottom: 100%;
+  left: 50%;
+}

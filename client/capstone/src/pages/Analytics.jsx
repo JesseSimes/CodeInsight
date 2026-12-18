@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ActivityChart, DifficultyBar } from '../components/Charts'
 import Link from '../components/Link'
 import PageHeader from '../components/PageHeader'
 import Alert from '../components/ui/Alert'
@@ -25,18 +26,6 @@ function TopicRow({ topic, detail, side }) {
 }
 
 const mix = (t) => `${t.easy} easy · ${t.medium} medium · ${t.hard} hard`
-
-// The last 12 months, including months with nothing solved.
-function lastYear(activity) {
-  const counts = Object.fromEntries(activity.map((a) => [a.month, a.solved]))
-  const now = new Date()
-  return Array.from({ length: 12 }, (_, i) => {
-    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1))
-    const month = date.toISOString().slice(0, 7)
-    const label = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
-    return { month, label, solved: counts[month] || 0 }
-  })
-}
 
 export default function Analytics() {
   const { token } = useAuth()
@@ -73,35 +62,20 @@ export default function Analytics() {
   }
 
   const top = data.topics[0]?.score || 1
-  const months = lastYear(data.activity)
-  const busiest = Math.max(1, ...months.map((m) => m.solved))
 
   return (
     <div className="page-enter">
       {header}
 
       <div className="stack">
-        <Panel title={`${data.solved} problems solved`}>
-          <dl className="kv kv-compact">
-            {Object.entries(data.difficulty).map(([level, n]) => (
-              <div className="kv-row" key={level}><dt>{level}</dt><dd className="mono">{n}</dd></div>
-            ))}
-          </dl>
-        </Panel>
-
-        <Panel title="Activity" description="New problems solved per month over the last year, dated by your first commit of each solution.">
-          <dl className="kv kv-compact">
-            {months.map((m) => (
-              <div className="kv-row" key={m.month}>
-                <dt>{m.label}</dt>
-                <dd className="mono">
-                  {m.solved}
-                  <span className="meter" aria-hidden="true"><span style={{ width: `${(m.solved / busiest) * 100}%` }} /></span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
+        <div className="overview-grid">
+          <Panel title="Activity" description="New problems solved, dated by your first commit of each solution.">
+            <ActivityChart activity={data.activity} />
+          </Panel>
+          <Panel title={`${data.solved} problems solved`} description="By difficulty">
+            <DifficultyBar difficulty={data.difficulty} />
+          </Panel>
+        </div>
 
         <div className="insight-grid">
           <Panel style={{ gridColumn: '1 / -1' }} title="Learn next" description="Topics you are ready for. Each one also unlocks the weak topics that depend on it.">
