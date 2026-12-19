@@ -25,7 +25,7 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 | 1.1 | Open <http://localhost:5173>, choose **Create account**, submit the empty form | "Enter your name.", "Enter your email address." and "Create a password." under the fields; nothing is sent |
 | 1.2 | Enter an email without `@` and a 5-character password | "Enter a valid email address, like name@example.com." and "Use at least 8 characters." |
 | 1.3 | Fill in a name, a new email and an 8+ character password | Account created, you land on **Overview** with **Getting started** |
-| 1.4 | Sign out (**Settings** or the sidebar), then create another account with the same email | "Could not create your account" and a message that the account exists |
+| 1.4 | Sign out (**Settings** or the sidebar), then create another account with the same email | "Could not create your account": "An account with this email already exists. Log in instead, or use a different email." |
 | 1.5 | Log in with the right email and a wrong password | "Could not log you in": incorrect password |
 | 1.6 | Log in with an email that has no account | "Could not log you in": user not found |
 | 1.7 | Log in correctly with **Keep me signed in** ticked, close the browser, open the app again | Still signed in |
