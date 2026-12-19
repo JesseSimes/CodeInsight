@@ -24,6 +24,18 @@ class Service(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["problems"], len(self.app.items))
 
+    def test_api_key_when_set(self):
+        body = {"solved": self.known[:3], "k": 3}
+        self.app.ML_API_KEY = "test-key"
+        try:
+            self.assertEqual(self.client.post("/recommend", json=body).status_code, 401)
+            self.assertEqual(self.client.post("/recommend", json=body, headers={"X-API-Key": "wrong"}).status_code, 401)
+            self.assertEqual(self.client.post("/skills", json={}).status_code, 401)
+            self.assertEqual(self.client.post("/recommend", json=body, headers={"X-API-Key": "test-key"}).status_code, 200)
+            self.assertEqual(self.client.get("/health").status_code, 200)  # health checks need no key
+        finally:
+            self.app.ML_API_KEY = None
+
     def test_recommends_k_unsolved_known_problems(self):
         r = self.client.post("/recommend", json={"solved": self.known, "k": 7}).json()
         slugs = [p["slug"] for p in r["problems"]]

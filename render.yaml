@@ -1,0 +1,39 @@
+# Render Blueprint: the API and the ML service as Docker web services (the client is on Vercel).
+# Values marked sync: false are asked for when you create the Blueprint; see docs/DEPLOY.md.
+services:
+  - type: web
+    name: codeinsight-ml
+    runtime: docker
+    rootDir: ml-service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ML_API_KEY
+        generateValue: true
+
+  - type: web
+    name: codeinsight-api
+    runtime: docker
+    rootDir: server
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: ML_URL
+        sync: false
+      - key: ML_API_KEY
+        fromService:
+          type: web
+          name: codeinsight-ml
+          envVarKey: ML_API_KEY

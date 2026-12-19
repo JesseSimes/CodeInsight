@@ -176,6 +176,7 @@ Open <http://localhost:5173>, create an account, go to **Coding accounts** and l
 | `NEO4J_URI` | `bolt://localhost:7687` | Neo4j connection |
 | `NEO4J_USER` / `NEO4J_PASSWORD` | `neo4j` / `password` | Neo4j login, matching the `docker run` above |
 | `ML_URL` | `http://127.0.0.1:8000` | ML service for recommended problems; empty turns it off |
+| `ML_API_KEY` | not set | Sent to the ML service as `X-API-Key`; needed only when the ML service has one (deployed) |
 
 The client reads `VITE_API_URL` (default `http://localhost:3000`) if the API runs somewhere else.
 
@@ -188,6 +189,10 @@ cd client/capstone && npm run build
 ```
 
 For manual end-to-end testing, follow [docs/TESTING.md](docs/TESTING.md).
+
+### Deploying
+
+The client goes on **Vercel**; the API and the ML service go on **Render** as Docker services (`render.yaml`), with MongoDB Atlas and Neo4j AuraDB, all on free plans. Step by step: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Looking at the graph
 

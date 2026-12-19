@@ -1,0 +1,15 @@
+# Keep the build context small: no virtual env, no raw datasets (869 MB), no training output.
+.venv
+**/__pycache__
+data/*
+!data/processed
+data/processed/*
+!data/processed/lh_items.parquet
+models/*
+!models/leethub
+!models/skills
+models/leethub/*
+!models/leethub/sasrec.pt
+results
+tests
+scripts
