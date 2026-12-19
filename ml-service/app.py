@@ -9,19 +9,23 @@ POST /skills     {"codeforces": [...], "topics": {...}, "difficulty": {...}}
     codeforces: the user's Codeforces rows as the app stores them; topics and difficulty: solved
     counts on both platforms. Returns the skill profile, weakness patterns and difficulty
     prediction (models/skills/, trained by train_skills.py); each is null without enough data.
-GET /health
+GET /health      (no key needed, for health checks)
+
+When ML_API_KEY is set (as on Render), /recommend and /skills need it in an X-API-Key header.
 
 Runs on the CPU: one user's scores take milliseconds, and the GPU stays free for training.
 """
 from pathlib import Path
 
+import hmac
 import json
+import os
 import pickle
 
 import numpy as np
 import pandas as pd
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from codeinsight_ml import skills as S
@@ -74,6 +78,14 @@ def load_skills():
 
 
 skills = load_skills()
+
+# Unset on a laptop (the service only listens on 127.0.0.1); set when it is reachable from the internet.
+ML_API_KEY = os.environ.get("ML_API_KEY") or None
+
+
+def require_key(x_api_key: str | None = Header(None)):
+    if ML_API_KEY and not hmac.compare_digest(x_api_key or "", ML_API_KEY):
+        raise HTTPException(401, "Missing or wrong X-API-Key")
 
 app = FastAPI(title="CodeInsight ML", description="Recommendations and skill analysis for CodeInsight users")
 
@@ -153,7 +165,7 @@ def patterns(rows):
              "ratio": round(float(r.ratio), 2), "submissions": int(r.subs)} for r in found.itertuples()]
 
 
-@app.post("/skills")
+@app.post("/skills", dependencies=[Depends(require_key)])
 def skill_analysis(req: SkillsRequest):
     if skills is None:
         raise HTTPException(503, "Skill models are missing: run train_skills.py")
@@ -165,7 +177,7 @@ def skill_analysis(req: SkillsRequest):
     }
 
 
-@app.post("/recommend")
+@app.post("/recommend", dependencies=[Depends(require_key)])
 def recommend(req: RecommendRequest):
     # Known problems in solve order, each once (a re-solve keeps its first position).
     seq = [index[s] for s in dict.fromkeys(req.solved) if s in index]

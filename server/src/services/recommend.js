@@ -1,6 +1,8 @@
 // Client for the ML service (ml-service/app.py): next-problem picks from the trained model.
 // ML_URL="" turns it off; any failure returns null so the caller falls back to the rule picks.
 const ML_URL = process.env.ML_URL ?? "http://127.0.0.1:8000"
+// Sent when set: a deployed ML service is on the internet and checks it.
+const headers = { "Content-Type": "application/json", ...(process.env.ML_API_KEY && { "X-API-Key": process.env.ML_API_KEY }) }
 
 // solved: slugs, oldest solve first (the model reads the order).
 const modelPicks = async (solved, k = 30, url = ML_URL) => {
@@ -8,7 +10,7 @@ const modelPicks = async (solved, k = 30, url = ML_URL) => {
     try {
         const res = await fetch(`${url}/recommend`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({ solved, k }),
             signal: AbortSignal.timeout(2000), // never hold up the insights page for the model
         })
@@ -27,7 +29,7 @@ const skillAnalysis = async (payload, url = ML_URL) => {
     try {
         const res = await fetch(`${url}/skills`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify(payload),
             signal: AbortSignal.timeout(10_000), // a long Codeforces history takes a few seconds
         })

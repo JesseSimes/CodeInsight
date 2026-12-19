@@ -175,6 +175,8 @@ VS Code: **ML service (FastAPI on http://127.0.0.1:8000)** in Run and Debug. Int
 
 The Node API calls it from `server/src/services/recommend.js` (URL in `ML_URL`) with the user's solves from Neo4j, oldest first, and shows the picks as **Recommended problems** on the Analytics page. If the service is down or slower than 2 s, the page shows the rule picks instead.
 
+When the `ML_API_KEY` environment variable is set, as on Render, `/recommend` and `/skills` need it in an `X-API-Key` header; `/health` never does. Deployment (a CPU-only Docker image, `Dockerfile` and `requirements-serve.txt`): [docs/DEPLOY.md](../docs/DEPLOY.md).
+
 Unknown slugs and repeats are ignored; `known` in the reply says how many solves the model used. If it knows none of them, `problems` is empty and `reason` says why, so the caller can fall back to the app's own rules.
 
 Example: after Two Sum, Valid Parentheses, Merge Two Sorted Lists, Best Time to Buy and Sell Stock, Valid Anagram and Contains Duplicate, it suggests Group Anagrams, Valid Palindrome, Product of Array Except Self, Longest Substring Without Repeating Characters and 3Sum. A request takes well under 100 ms.
