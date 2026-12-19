@@ -97,9 +97,10 @@ Use Python 3.12 (`py -3.12`), not 3.15, which is too new for most ML libraries.
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install --no-cache-dir numpy pandas pyarrow scipy scikit-learn implicit threadpoolctl
-.venv\Scripts\python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+.venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
 ```
+
+`requirements.txt` pins the versions the results were trained with, including PyTorch's CUDA 12.8 build.
 
 `--no-cache-dir` matters on this machine: pip's cache served numpy files built for Python 3.15 to the 3.12 environment.
 
@@ -156,8 +157,29 @@ What the results say:
 - **The current rules answer a different question.** They recommend what you should practise (weak topics), not what you will solve next, so they score near zero here by design. A learned model can rank inside those weak topics; that is the natural next step.
 - **LeetHub is small.** With 245 test users, differences under about 0.01 NDCG are noise (Ranker + SASRec vs SASRec there).
 
+## Service
+
+`app.py` serves the LeetCode model (SASRec trained on the LeetHub data, the best model for LeetCode) to the Node API. It runs on the CPU, so the GPU stays free for training, and it only listens on `127.0.0.1`.
+
+```powershell
+.venv\Scripts\python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+VS Code: **ML service (FastAPI on http://127.0.0.1:8000)** in Run and Debug. Interactive API docs are at <http://127.0.0.1:8000/docs>.
+
+| Route | What it does |
+|---|---|
+| `GET /health` | `{"status": "ok", "model": "sasrec-leethub", "problems": 2417}` |
+| `POST /recommend` | Body `{"solved": ["two-sum", "valid-parentheses", ...], "k": 10}`, with slugs **oldest first** (order matters: the model predicts what comes next). Returns the `k` problems the user is most likely to solve next, each with `slug`, `title`, `difficulty` and `score`, never one already solved |
+
+Unknown slugs and repeats are ignored; `known` in the reply says how many solves the model used. If it knows none of them, `problems` is empty and `reason` says why, so the caller can fall back to the app's own rules.
+
+Example: after Two Sum, Valid Parentheses, Merge Two Sorted Lists, Best Time to Buy and Sell Stock, Valid Anagram and Contains Duplicate, it suggests Group Anagrams, Valid Palindrome, Product of Array Except Self, Longest Substring Without Repeating Characters and 3Sum. A request takes well under 100 ms.
+
+It needs `models/leethub/sasrec.pt` and `data/processed/lh_items.parquet` (both made by training) and refuses to start if they don't match. The served checkpoint learned from solves up to the test cutoff (2026-08-31); retrain on all data before relying on it for newer problems.
+
 ## Next steps
 
-1. **Serve the model:** a FastAPI app here that loads the saved model from `models/` and returns recommendations to the Node API, which falls back to the rules if it is down.
+1. **Call it from the Node API:** send the user's solves in order from Neo4j, show the result next to the knowledge-graph recommendations, and fall back to the rules when the service is down.
 2. **Combine with the knowledge graph:** rank problems inside the learn-next topics with the learned model, so recommendations are both useful (weak topics) and likely to be solved.
 3. **Map Codeforces tags to the LeetCode topic tree**, so the Codeforces-trained ranker can serve LeetCode users.

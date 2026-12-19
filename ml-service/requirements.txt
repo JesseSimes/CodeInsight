@@ -1,0 +1,21 @@
+# CodeInsight ML (Python 3.12). Install with:
+#   py -3.12 -m venv .venv
+#   .venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
+# The versions below are the ones the results in results/REPORT.md were trained with.
+
+# PyTorch with CUDA 12.8 for the NVIDIA GPU; pip falls back to PyPI for everything else.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scipy==1.18.1
+scikit-learn==1.10.0
+implicit==0.7.3
+threadpoolctl==3.8.0
+
+# The service (app.py) and its tests
+fastapi==0.168.3
+uvicorn==0.58.0
+httpx==0.29.0

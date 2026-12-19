@@ -56,8 +56,14 @@ class SASRec:
             def forward(s, seq):
                 L = seq.shape[1]
                 h = s.item(seq) + s.pos(torch.arange(L, device=seq.device))
-                causal = torch.triu(torch.ones(L, L, dtype=torch.bool, device=seq.device), 1)
-                h = s.encoder(s.drop(h), mask=causal, src_key_padding_mask=seq == 0)
+                # One mask for both rules: no looking ahead and no looking at padding. Every position
+                # may still see itself, so a padding row is never fully masked: on the CPU a fully
+                # masked row gives NaN, which then spreads to the real positions (the GPU gives 0).
+                # Real positions see exactly what they did before, so trained models are unaffected.
+                ahead = torch.triu(torch.ones(L, L, dtype=torch.bool, device=seq.device), 1)
+                self_ = torch.eye(L, dtype=torch.bool, device=seq.device)
+                mask = ahead | ((seq == 0)[:, None, :] & ~self_)
+                h = s.encoder(s.drop(h), mask=mask.repeat_interleave(self.heads, dim=0))
                 return s.norm(h)
 
             def logits(s, h):  # scores for every problem, sharing the input embeddings

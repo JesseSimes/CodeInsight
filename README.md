@@ -208,7 +208,7 @@ Every route is under `/api`. All routes except register and login need an `Autho
 * **Databases**: MongoDB with Mongoose, and Neo4j 5 with `neo4j-driver`
 * **Data sources**: `git` for repos, LeetCode's public GraphQL API for problem data
 * **Testing**: Node's built-in test runner, ESLint
-* **Planned ML service**: Python, FastAPI, pandas, scikit-learn
+* **ML** (`ml-service/`): Python 3.12, PyTorch (CUDA), scikit-learn, pandas, served with FastAPI; trained locally
 
 ---
 
@@ -239,7 +239,7 @@ CodeInsight/
 │   ├── test/                     Unit tests
 │   └── .env.example
 │
-├── ml-service/                   ML work: dataset docs now, models and a FastAPI service next
+├── ml-service/                   ML: datasets, training (train.py), results, and the FastAPI service (app.py)
 │   └── data/                     The built dataset (gitignored)
 │
 └── README.md
@@ -279,7 +279,8 @@ CodeInsight/
 * [ ] Skill profiling and clustering
 * [ ] Weakness pattern detection
 * [ ] Difficulty prediction
-* [ ] Python ML API and Node.js integration
+* [x] Python ML API (FastAPI service for the LeetCode model)
+* [ ] Node.js integration
 
 ### Stage 4: Personalized learning
 
