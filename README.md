@@ -146,6 +146,10 @@ npm run dev
 
 Open <http://localhost:5173>, create an account, go to **Coding accounts** and link a public repo such as `haoel/leetcode`. Then open the **Overview** or **Analytics** page.
 
+### 4. Start the ML service (optional)
+
+**Recommended problems** on the Analytics page come from the trained model when the ML service runs, and from the Learn next topics when it doesn't. Set it up and start it as in [ml-service/README.md](ml-service/README.md#service); it listens on <http://127.0.0.1:8000>.
+
 ### Environment variables
 
 `server/.env`:
@@ -158,6 +162,7 @@ Open <http://localhost:5173>, create an account, go to **Coding accounts** and l
 | `JWT_SECRET` | `change-me` | Signs login tokens: change it |
 | `NEO4J_URI` | `bolt://localhost:7687` | Neo4j connection |
 | `NEO4J_USER` / `NEO4J_PASSWORD` | `neo4j` / `password` | Neo4j login, matching the `docker run` above |
+| `ML_URL` | `http://127.0.0.1:8000` | ML service for recommended problems; empty turns it off |
 
 The client reads `VITE_API_URL` (default `http://localhost:3000`) if the API runs somewhere else.
 
@@ -280,7 +285,7 @@ CodeInsight/
 * [ ] Weakness pattern detection
 * [ ] Difficulty prediction
 * [x] Python ML API (FastAPI service for the LeetCode model)
-* [ ] Node.js integration
+* [x] Node.js integration (model picks on the Analytics page, rule picks when the service is down)
 
 ### Stage 4: Personalized learning
 
@@ -329,4 +334,4 @@ Software Engineering: Testing and creating end-to-end pipelines
 
 🚧 **In active development.**
 
-Authentication, GitHub repo sync, the Neo4j knowledge graph, the analysis and the dashboard all work end to end. Next up: more platforms, deeper attempt analysis, and the machine-learning service.
+Authentication, GitHub repo sync, the Neo4j knowledge graph, the analysis and the dashboard all work end to end. The trained next-problem model is served by a Python ML service and shown on the Analytics page. Next up: more platforms, deeper attempt analysis, and skill profiling.

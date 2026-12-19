@@ -172,6 +172,8 @@ VS Code: **ML service (FastAPI on http://127.0.0.1:8000)** in Run and Debug. Int
 | `GET /health` | `{"status": "ok", "model": "sasrec-leethub", "problems": 2417}` |
 | `POST /recommend` | Body `{"solved": ["two-sum", "valid-parentheses", ...], "k": 10}`, with slugs **oldest first** (order matters: the model predicts what comes next). Returns the `k` problems the user is most likely to solve next, each with `slug`, `title`, `difficulty` and `score`, never one already solved |
 
+The Node API calls it from `server/src/services/recommend.js` (URL in `ML_URL`) with the user's solves from Neo4j, oldest first, and shows the picks as **Recommended problems** on the Analytics page. If the service is down or slower than 2 s, the page shows the rule picks instead.
+
 Unknown slugs and repeats are ignored; `known` in the reply says how many solves the model used. If it knows none of them, `problems` is empty and `reason` says why, so the caller can fall back to the app's own rules.
 
 Example: after Two Sum, Valid Parentheses, Merge Two Sorted Lists, Best Time to Buy and Sell Stock, Valid Anagram and Contains Duplicate, it suggests Group Anagrams, Valid Palindrome, Product of Array Except Self, Longest Substring Without Repeating Characters and 3Sum. A request takes well under 100 ms.
@@ -180,6 +182,5 @@ It needs `models/leethub/sasrec.pt` and `data/processed/lh_items.parquet` (both 
 
 ## Next steps
 
-1. **Call it from the Node API:** send the user's solves in order from Neo4j, show the result next to the knowledge-graph recommendations, and fall back to the rules when the service is down.
-2. **Combine with the knowledge graph:** rank problems inside the learn-next topics with the learned model, so recommendations are both useful (weak topics) and likely to be solved.
-3. **Map Codeforces tags to the LeetCode topic tree**, so the Codeforces-trained ranker can serve LeetCode users.
+1. **Combine with the knowledge graph:** rank problems inside the learn-next topics with the learned model, so recommendations are both useful (weak topics) and likely to be solved.
+2. **Map Codeforces tags to the LeetCode topic tree**, so the Codeforces-trained ranker can serve LeetCode users.

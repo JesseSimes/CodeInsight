@@ -116,3 +116,30 @@ test("the knowledge tree puts every topic after all of its prerequisites", () =>
     assert.strictEqual(tree.nodes.find(n => n.topic === "Sliding Window").level, "none")
     assert.strictEqual(tree.edges.length, 5)
 })
+
+test("model picks come from the ML service, and null when it is down", async () => {
+    const { modelPicks, rulePicks } = require("../src/services/recommend")
+    const http = require("node:http")
+    let sent
+    const server = http.createServer((req, res) => {
+        let body = ""
+        req.on("data", c => body += c).on("end", () => {
+            sent = JSON.parse(body)
+            res.end(JSON.stringify({ problems: [{ slug: "3sum" }, { slug: "group-anagrams" }] }))
+        })
+    })
+    await new Promise(r => server.listen(0, "127.0.0.1", r))
+    const url = `http://127.0.0.1:${server.address().port}`
+    try {
+        assert.deepStrictEqual(await modelPicks(["two-sum", "valid-anagram"], 30, url), ["3sum", "group-anagrams"])
+        assert.deepStrictEqual(sent, { solved: ["two-sum", "valid-anagram"], k: 30 })
+        assert.strictEqual(await modelPicks([], 30, url), null) // nothing to go on: no call
+    } finally {
+        server.close()
+    }
+    assert.strictEqual(await modelPicks(["two-sum"], 30, url), null) // service down
+    assert.strictEqual(await modelPicks(["two-sum"], 30, ""), null) // turned off
+
+    const p = (slug) => ({ slug, title: slug, difficulty: "Easy" })
+    assert.deepStrictEqual(rulePicks([{ problems: [p("a"), p("b")] }, { problems: [p("b"), p("c")] }]).map(x => x.slug), ["a", "b", "c"])
+})
