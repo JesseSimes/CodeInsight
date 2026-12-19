@@ -12,6 +12,7 @@ import { useRouter } from '../lib/router'
 const NOTICES = {
   registered: { tone: 'success', title: 'Account created', body: 'Log in with your new password to open your workspace.' },
   'signed-out': { tone: 'info', title: 'You have signed out', body: null },
+  'account-deleted': { tone: 'success', title: 'Your account was deleted', body: 'Your account and all of its data are gone.' },
   'session-required': { tone: 'info', title: 'Log in to continue', body: 'That page is only available to signed-in members.' },
 }
 

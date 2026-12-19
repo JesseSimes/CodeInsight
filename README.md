@@ -218,6 +218,7 @@ Every route is under `/api`. All routes except register and login need an `Autho
 | `POST` | `/auth/register` | Create an account (`name`, `email`, `password`) |
 | `POST` | `/auth/login` | Log in, returns a JWT |
 | `GET` | `/auth/me` | The signed-in user |
+| `DELETE` | `/auth/me` | Delete the account and all of its data (`password` confirms it) |
 | `GET` | `/repos` | Your linked repos and their sync status |
 | `POST` | `/repos` | Link a repo (`url`: `owner/name` or a GitHub URL) or a Codeforces handle (`codeforces`, one per user) and sync it |
 | `POST` | `/repos/:id/sync` | Sync a repo again |
@@ -341,6 +342,7 @@ CodeInsight/
 * CORS only allows the configured client URL.
 * Repo links are checked before use, and only `github.com` repos are accepted.
 * CodeInsight never asks for or stores a password for GitHub or LeetCode.
+* **Delete account** (Settings) needs the password. It removes the user's graph node with all solves and Codeforces attempts, their linked accounts, goals and the account itself. Every request checks that the account still exists, so tokens of a deleted account stop working at once.
 
 ---
 

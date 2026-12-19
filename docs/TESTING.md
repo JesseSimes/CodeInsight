@@ -122,7 +122,7 @@ With `haoel/leetcode` and `tourist` linked:
 
 | # | Do | Expect |
 |---|---|---|
-| 8.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
+| 8.1 | Open **Settings** | Your name and email, and a **Delete account** button |
 | 8.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
 | 8.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
 | 8.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
@@ -135,6 +135,20 @@ With `haoel/leetcode` and `tourist` linked:
 | 9.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
 | 9.3 | Remove it from the second account | The first account's data doesn't change |
 
+## 10. Delete account
+
+Do these last: they delete the account you tested with. Use a throwaway account linked to `haoel/leetcode` and `tourist`.
+
+| # | Do | Expect |
+|---|---|---|
+| 10.1 | **Settings**, **Delete account** | A warning that it can't be undone, a password field, **Delete my account** and **Cancel** |
+| 10.2 | **Cancel** | The form closes; nothing is deleted |
+| 10.3 | Open the form again, enter a wrong password, **Delete my account** | "Could not delete your account: Incorrect password"; you stay signed in |
+| 10.4 | Enter the right password, **Delete my account** | You land on **Log in** with "Your account was deleted" |
+| 10.5 | Log in with the deleted account | "User not found" |
+| 10.6 | In another browser that was still signed in to it, reload | Signed out, back on **Log in** |
+| 10.7 | Log in as your second account (section 9) | Its repos and analysis are untouched |
+
 ## Known limits (not bugs)
 
 - Only public GitHub repos can be read.
@@ -144,4 +158,3 @@ With `haoel/leetcode` and `tourist` linked:
 - Recommendations come from LeetCode only.
 - The learning path uses LeetCode topic levels only. Solves on `haoel/leetcode` are from 2014 to 2016 and fade by half every year, so most of its topics show as weak.
 - Weakness patterns and difficulty prediction use Codeforces only. A profile from LeetCode alone compares LeetCode's own difficulty labels with the Codeforces rating bands, so its difficulty mix is approximate. The model learned from solves up to 2026-08-31, so it never suggests newer problems.
-- **Delete account** is not built yet.

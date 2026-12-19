@@ -49,6 +49,8 @@ export const loginUser = ({ email, password }) =>
 
 // Response: { message, user: { id, name, email, iat } }
 export const fetchCurrentUser = (token) => request('/api/auth/me', { token })
+// Deletes the account and all of its data; the password confirms it.
+export const deleteAccount = (token, password) => request('/api/auth/me', { method: 'DELETE', body: { password }, token })
 
 // Linked accounts: GitHub repos, and at most one Codeforces handle (platform 'codeforces', owner = handle).
 // Each: { _id, platform, owner, name, status, error, solvedCount, lastSyncedAt }

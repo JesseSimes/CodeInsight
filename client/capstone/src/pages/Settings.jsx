@@ -1,18 +1,40 @@
+import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import Alert from '../components/ui/Alert'
 import Button from '../components/ui/Button'
+import { PasswordField } from '../components/ui/Field'
+import { deleteAccount } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useRouter } from '../lib/router'
 import { formatIssuedAt } from '../lib/format'
 
 export default function Settings() {
-  const { user, persistence, logout } = useAuth()
+  const { user, token, persistence, logout } = useAuth()
   const { navigate } = useRouter()
   const sessionStarted = formatIssuedAt(user?.iat)
 
   const signOut = () => {
     logout()
     navigate('/login', { replace: true, state: { notice: 'signed-out' } })
+  }
+
+  const [confirming, setConfirming] = useState(false)
+  const [password, setPassword] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  const onDelete = async (event) => {
+    event.preventDefault()
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteAccount(token, password)
+      logout()
+      navigate('/login', { replace: true, state: { notice: 'account-deleted' } })
+    } catch (error) {
+      setDeleteError(error.message)
+      setDeleting(false)
+    }
   }
 
   return (
@@ -59,10 +81,30 @@ export default function Settings() {
           <p>Permanently remove your account and any data linked to it.</p>
         </div>
         <div className="settings-body">
-          <div className="settings-actions">
-            <Button variant="danger" disabled aria-describedby="delete-note">Delete account</Button>
-          </div>
-          <p className="field-hint" id="delete-note">Not available yet. The server does not support account deletion.</p>
+          {!confirming ? (
+            <div className="settings-actions">
+              <Button variant="danger" onClick={() => setConfirming(true)}>Delete account</Button>
+            </div>
+          ) : (
+            <form className="stack" onSubmit={onDelete} style={{ maxWidth: 420 }}>
+              <Alert tone="error" title="This can't be undone">
+                Your account, linked repositories and Codeforces handle, solved problems, goals and analysis are deleted for good.
+              </Alert>
+              {deleteError && <Alert tone="error" title="Could not delete your account" live>{deleteError}</Alert>}
+              <PasswordField
+                label="Your password"
+                hint="Enter it to confirm."
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <div className="settings-actions">
+                <Button type="submit" variant="danger" loading={deleting} loadingLabel="Deleting…">Delete my account</Button>
+                <Button type="button" variant="ghost" disabled={deleting} onClick={() => { setConfirming(false); setPassword(''); setDeleteError('') }}>Cancel</Button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
     </div>
