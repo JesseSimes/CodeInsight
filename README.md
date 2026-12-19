@@ -174,6 +174,8 @@ cd client/capstone && npm run lint
 cd client/capstone && npm run build
 ```
 
+For manual end-to-end testing, follow [docs/TESTING.md](docs/TESTING.md).
+
 ### Looking at the graph
 
 Open the Neo4j browser at <http://localhost:7474> (user `neo4j`, password `password`) and try:

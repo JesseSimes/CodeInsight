@@ -178,7 +178,7 @@ Unknown slugs and repeats are ignored; `known` in the reply says how many solves
 
 Example: after Two Sum, Valid Parentheses, Merge Two Sorted Lists, Best Time to Buy and Sell Stock, Valid Anagram and Contains Duplicate, it suggests Group Anagrams, Valid Palindrome, Product of Array Except Self, Longest Substring Without Repeating Characters and 3Sum. A request takes well under 100 ms.
 
-It needs `models/leethub/sasrec.pt` and `data/processed/lh_items.parquet` (both made by training) and refuses to start if they don't match. The served checkpoint learned from solves up to the test cutoff (2026-08-31); retrain on all data before relying on it for newer problems.
+It needs `models/leethub/sasrec.pt` and `data/processed/lh_items.parquet` and refuses to start if they don't match. Both are committed (about 1.2 MB: model weights and the public problem list, no user data), so a fresh clone can run the service without training. Everything else in `models/` and `data/` stays gitignored; after retraining, commit the new pair together. The served checkpoint learned from solves up to the test cutoff (2026-08-31); retrain on all data before relying on it for newer problems.
 
 ## Next steps
 
