@@ -101,22 +101,38 @@ Needs the ML service (setup step 2). With `haoel/leetcode` and `tourist` linked:
 | 6.5 | Remove the Codeforces account, open **Skills** | The profile still shows (from LeetCode); patterns and prediction ask you to link Codeforces |
 | 6.6 | Stop the ML service, reload **Skills** | "The ML service is not running" |
 
-## 7. Settings and look
+## 7. Progress
+
+With `haoel/leetcode` and `tourist` linked:
 
 | # | Do | Expect |
 |---|---|---|
-| 7.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
-| 7.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
-| 7.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
-| 7.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+| 7.1 | Open **Progress** in the sidebar | **Weekly goals**, **Learning path** and **Difficulty progression** |
+| 7.2 | Before setting a goal, read **Last 8 weeks** | Problems and medium-or-hard counts per week, newest first; no Goal column |
+| 7.3 | Set 3 problems per week, 1 medium or hard, press **Set goal** | Tiles for this week ("0 of 3" or more), medium or hard, and the streak; the table gains a Goal column with met, missed and "in progress" for this week |
+| 7.4 | Set 0 problems per week, or more medium-or-hard than total | The browser or the server refuses it with a message; nothing is saved |
+| 7.5 | Reload the page | The goal is still there |
+| 7.6 | Read **Learning path** with **Path to** on Automatic | The path to the deepest topic still to learn, numbered from its first prerequisite, each step done, learn now or later; learn-now steps list 3 LeetCode problems |
+| 7.7 | Pick **Dynamic Programming** in **Path to** | The path changes to Array, Recursion, Memoization, Dynamic Programming (or the steps that apply), and stays after a reload |
+| 7.8 | Read **Difficulty progression** | A LeetCode table (2014 to 2016 for `haoel/leetcode`) and a Codeforces table, each with its own quarters, and a trend tile per platform |
+| 7.9 | Press **Clear goal** | The goal tiles go away and **Set a weekly goal** shows; the path choice is unchanged |
 
-## 8. Two users
+## 8. Settings and look
 
 | # | Do | Expect |
 |---|---|---|
-| 8.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
-| 8.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
-| 8.3 | Remove it from the second account | The first account's data doesn't change |
+| 8.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
+| 8.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
+| 8.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
+| 8.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+
+## 9. Two users
+
+| # | Do | Expect |
+|---|---|---|
+| 9.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
+| 9.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
+| 9.3 | Remove it from the second account | The first account's data doesn't change |
 
 ## Known limits (not bugs)
 
@@ -125,5 +141,6 @@ Needs the ML service (setup step 2). With `haoel/leetcode` and `tourist` linked:
 - Attempt and success analysis uses Codeforces only: GitHub repos keep accepted solutions, not failed ones.
 - Codeforces difficulty comes from the problem rating in fixed bands (Easy below 1200, Medium 1200 to 1899, Hard 1900 and up). Unrated problems have no difficulty.
 - Recommendations come from LeetCode only.
+- The learning path uses LeetCode topic levels only. Solves on `haoel/leetcode` are from 2014 to 2016 and fade by half every year, so most of its topics show as weak.
 - Weakness patterns and difficulty prediction use Codeforces only. A profile from LeetCode alone compares LeetCode's own difficulty labels with the Codeforces rating bands, so its difficulty mix is approximate. The model learned from solves up to 2026-08-31, so it never suggests newer problems.
 - **Delete account** is not built yet.
