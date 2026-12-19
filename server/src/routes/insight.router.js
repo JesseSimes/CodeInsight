@@ -8,6 +8,8 @@ const {
     insightsController,
     practiceController,
     skillsController,
+    progressController,
+    goalsController,
 } = require('../controller/insight.controller')
 const authMiddleware = require("../middleware/user.middleware")
 
@@ -20,5 +22,7 @@ router.delete("/repos/:id", removeRepoController)
 router.get("/insights", insightsController)
 router.get("/practice", practiceController)
 router.get("/skills", skillsController)
+router.get("/progress", progressController)
+router.put("/goals", goalsController)
 
 module.exports = router

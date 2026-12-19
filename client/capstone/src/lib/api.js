@@ -67,5 +67,10 @@ export const fetchPractice = (token) => request('/api/practice', { token })
 // Response: { data: { profile, patterns, prediction, hasCodeforces } }, or data null if the ML service is down
 export const fetchSkills = (token) => request('/api/skills', { token })
 
+// Response: { data: { weekly, progression, path, pathChosen, topics } }
+export const fetchProgress = (token) => request('/api/progress', { token })
+// goals: { weeklyProblems (null clears), weeklyHarder, pathTarget ('' = automatic) }; returns the new progress
+export const saveGoals = (token, goals) => request('/api/goals', { method: 'PUT', body: goals, token })
+
 export const accountLabel = (repo) => (repo.platform === 'codeforces' ? `Codeforces: ${repo.owner}` : `${repo.owner}/${repo.name}`)
 export const accountMono = (repo) => (repo.platform === 'codeforces' ? 'CF' : 'GH')

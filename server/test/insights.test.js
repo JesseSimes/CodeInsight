@@ -195,3 +195,52 @@ test("attempt stats and platform comparison", () => {
     assert.deepStrictEqual(c.difficulty.codeforces, { Easy: 2, Medium: 0, Hard: 0 })
     assert.deepStrictEqual(c.topics, [{ topic: "Math", leetcode: 4, codeforces: 2 }, { topic: "Array", leetcode: 5, codeforces: 0 }].sort((x, y) => (y.leetcode + y.codeforces) - (x.leetcode + x.codeforces)))
 })
+
+test("difficulty progression by quarter, per platform, with a trend", () => {
+    const { progression } = require("../src/services/progress")
+    const lc = (at, difficulty) => ({ at, platform: "leetcode", difficulty })
+    const cf = (at, rating) => ({ at, platform: "codeforces", rating, difficulty: "Medium" })
+    const p = progression([lc("2015-01-05T10:00:00Z", "Easy"), lc("2015-02-01T10:00:00Z", "Medium"),
+        lc("2015-07-01T10:00:00Z", "Hard"), cf("2025-03-30T23:00:00-05:00", 1200), cf("2025-08-01", 1600),
+        cf("2025-08-02", 1400), cf("2025-08-03", null)])
+    assert.deepStrictEqual(p.leetcode.quarters.map(q => [q.quarter, q.Easy, q.Medium, q.Hard, q.harderShare]),
+        [["2015 Q1", 1, 1, 0, 0.5], ["2015 Q3", 0, 0, 1, 1]])
+    assert.deepStrictEqual(p.codeforces.quarters.map(q => [q.quarter, q.solved, q.meanRating]),
+        [["2025 Q1", 1, 1200], ["2025 Q3", 3, 1500]]) // the date as written: 30 March stays in Q1; unrated left out of the mean
+    assert.deepStrictEqual(p.leetcode.trend, { before: { harderShare: 0.5 }, recent: { harderShare: 1 } })
+    assert.deepStrictEqual(p.codeforces.trend, { before: { meanRating: 1200 }, recent: { meanRating: 1500 } })
+    assert.deepStrictEqual(progression([]), { leetcode: { quarters: [], trend: null }, codeforces: { quarters: [], trend: null } })
+})
+
+test("weekly progress against goals, Monday to Sunday", () => {
+    const { weeklyProgress } = require("../src/services/progress")
+    const now = Date.parse("2026-12-19T12:00:00Z") // a Saturday; the week started Monday 14 December
+    const s = (at, difficulty) => ({ at, difficulty })
+    const solves = [s("2026-12-14T08:00:00Z", "Medium"), s("2026-12-19T08:00:00Z", "Easy"), // this week: 2, 1 harder
+        s("2026-12-07T08:00:00Z", "Hard"), s("2026-12-13T23:00:00Z", "Easy"),               // last week (Sunday 13th counts)
+        s("2026-11-30T08:00:00Z", "Easy"), s("2026-12-01T08:00:00Z", "Easy")]               // two weeks ago: no harder
+    const w = weeklyProgress(solves, { weeklyProblems: 2, weeklyHarder: 1 }, now)
+    assert.deepStrictEqual(w.thisWeek, { start: "2026-12-14", problems: 2, harder: 1, met: true })
+    assert.strictEqual(w.daysLeft, 2)
+    assert.deepStrictEqual(w.history.slice(-3).map(h => h.met), [false, true, true])
+    assert.strictEqual(w.streak, 2) // last week and this week
+    assert.strictEqual(w.history.length, 8)
+    const none = weeklyProgress(solves, null, now)
+    assert.strictEqual(none.thisWeek.met, null)
+    assert.strictEqual(none.streak, 0)
+})
+
+test("learning path follows prerequisites and marks progress", () => {
+    const { learningPath, defaultTarget } = require("../src/services/progress")
+    const nodes = [{ topic: "Array", depth: 0, level: "strong" }, { topic: "Recursion", depth: 0, level: "weak" },
+        { topic: "Memoization", depth: 1, level: "none" }, { topic: "Dynamic Programming", depth: 2, level: "none" },
+        { topic: "Sorting", depth: 1, level: "developing" }]
+    const edges = [["Recursion", "Memoization"], ["Memoization", "Dynamic Programming"], ["Array", "Dynamic Programming"], ["Array", "Sorting"]]
+    const path = learningPath(nodes, edges, "Dynamic Programming")
+    assert.deepStrictEqual(path.steps.map(s => [s.topic, s.status]),
+        [["Array", "done"], ["Recursion", "next"], ["Memoization", "later"], ["Dynamic Programming", "later"]])
+    assert.strictEqual(path.done, 1)
+    assert.strictEqual(learningPath(nodes, edges, "Nope"), null)
+    assert.strictEqual(defaultTarget(nodes), "Dynamic Programming")
+    assert.strictEqual(defaultTarget(nodes.map(n => ({ ...n, level: "strong" }))), null)
+})

@@ -1,6 +1,7 @@
 const { run } = require("../config/neo4j")
 const { modelPicks, rulePicks, skillAnalysis } = require("./recommend")
 const { consistency, attemptStats, comparePlatforms } = require("./practice")
+const { progression, weeklyProgress, learningPath, defaultTarget } = require("./progress")
 
 const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -72,10 +73,9 @@ const buildInsights = (stats, prereqs, now = Date.now()) => {
     return { topics: topics.filter(t => t.score > 0), strengths, weaknesses, focus, tree }
 }
 
-const getInsights = async (userId) => {
-    const [totals, stats, prereqs, activity] = await Promise.all([
-        run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
-            RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
+// Topic scores, strengths, weaknesses, learn next and the tree, from the user's LeetCode solves.
+const topicLevels = async (userId) => {
+    const [stats, prereqs] = await Promise.all([
         // Starts from the user's solves (not every topic), one entry per problem, dated by its
         // first solve across repos. datetime() compares instants across time zone offsets.
         // Topics without solves are left out; buildInsights treats a missing topic as "none".
@@ -84,6 +84,29 @@ const getInsights = async (userId) => {
             MATCH (p)-[:TAGGED]->(t:Topic)
             RETURN t.name AS topic, collect({difficulty: p.difficulty, at: toString(at)}) AS solves`, { userId }),
         run("MATCH (a:Topic)-[:PREREQUISITE_OF]->(b:Topic) RETURN a.name AS from, b.name AS to"),
+    ])
+    return buildInsights(stats, prereqs.map(p => [p.from, p.to]))
+}
+
+// For each topic: 3 free problems the user hasn't solved. Easy ones for an untouched topic,
+// medium otherwise; fewest tags first (the topic is the main idea), then highest acceptance.
+// topics: [{ topic, level }]. Returns { topic: [problems] }.
+const topicPicks = async (userId, topics) => {
+    const picks = await run(`UNWIND $topics AS topic
+        MATCH (:Topic {name: topic.name})<-[:TAGGED]-(p:Problem)
+        WHERE p.acRate IS NOT NULL AND NOT p.paidOnly
+            AND NOT EXISTS { (:User {id: $userId})-[:SOLVED]->(p) }
+        WITH topic, p ORDER BY p.difficulty = topic.target DESC, COUNT { (p)-[:TAGGED]->() } ASC, p.acRate DESC
+        RETURN topic.name AS name, collect(p {.slug, .title, .difficulty})[0..3] AS problems`,
+        { userId, topics: topics.map(t => ({ name: t.topic, target: t.level === "none" ? "Easy" : "Medium" })) })
+    return Object.fromEntries(picks.map(p => [p.name, p.problems]))
+}
+
+const getInsights = async (userId) => {
+    const [totals, insights, activity] = await Promise.all([
+        run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
+            RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
+        topicLevels(userId),
         // A problem in two repos counts once, in the month it was first solved, in the solver's own time zone.
         run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
             WITH p, min(datetime(r.solvedAt)) AS at
@@ -94,19 +117,7 @@ const getInsights = async (userId) => {
     for (const t of totals) difficulty[t.difficulty] = t.n
     const solved = difficulty.Easy + difficulty.Medium + difficulty.Hard
 
-    const insights = buildInsights(stats, prereqs.map(p => [p.from, p.to]))
-
-    // For each topic to learn next: 3 free problems the user hasn't solved. Easy ones for an
-    // untouched topic, medium otherwise; fewest tags first (the topic is the main idea), then
-    // highest acceptance.
-    const picks = await run(`UNWIND $topics AS topic
-        MATCH (:Topic {name: topic.name})<-[:TAGGED]-(p:Problem)
-        WHERE p.acRate IS NOT NULL AND NOT p.paidOnly
-            AND NOT EXISTS { (:User {id: $userId})-[:SOLVED]->(p) }
-        WITH topic, p ORDER BY p.difficulty = topic.target DESC, COUNT { (p)-[:TAGGED]->() } ASC, p.acRate DESC
-        RETURN topic.name AS name, collect(p {.slug, .title, .difficulty})[0..3] AS problems`,
-        { userId, topics: insights.focus.map(f => ({ name: f.topic, target: f.level === "none" ? "Easy" : "Medium" })) })
-    const byTopic = Object.fromEntries(picks.map(p => [p.name, p.problems]))
+    const byTopic = await topicPicks(userId, insights.focus)
     insights.focus.forEach(f => { f.problems = byTopic[f.topic] || [] })
 
     return { solved, difficulty, activity, ...insights, next: await nextProblems(userId, insights.focus) }
@@ -151,6 +162,36 @@ const getSkills = async (userId) => {
     return { ...result, hasCodeforces: cfRows.length > 0 }
 }
 
+// Stage 4: difficulty over time, weekly goals and the learning path. goals: the user's saved
+// { weeklyProblems, weeklyHarder, pathTarget } or null.
+const getProgress = async (userId, goals) => {
+    const [lcSolves, cfRows, levels] = await Promise.all([
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
+            WITH p, min(datetime(r.solvedAt)) AS at RETURN toString(at) AS at, p.difficulty AS difficulty`, { userId }),
+        codeforcesRows(userId),
+        topicLevels(userId),
+    ])
+    const solves = [
+        ...lcSolves.map(s => ({ ...s, platform: "leetcode" })),
+        ...cfRows.filter(r => r.solvedAt).map(r => ({ at: r.solvedAt, platform: "codeforces", difficulty: r.difficulty, rating: r.rating })),
+    ]
+    const { nodes, edges } = levels.tree
+    const target = nodes.some(n => n.topic === goals?.pathTarget) ? goals.pathTarget : defaultTarget(nodes)
+    const path = target && learningPath(nodes, edges, target)
+    if (path) {
+        const picks = await topicPicks(userId, path.steps.filter(s => s.status !== "done"))
+        path.steps.forEach(s => { s.problems = picks[s.topic] || [] })
+    }
+    const weekly = goals?.weeklyProblems ? { weeklyProblems: goals.weeklyProblems, weeklyHarder: goals.weeklyHarder || 0 } : null
+    return {
+        weekly: weeklyProgress(solves, weekly),
+        progression: progression(solves),
+        path: path || null,
+        pathChosen: Boolean(goals?.pathTarget && path),
+        topics: nodes.map(n => n.topic).sort(),
+    }
+}
+
 // LeetCode solves per topic and per difficulty, each problem once.
 const topicTotals = async (userId) => {
     const [stats, totals] = await Promise.all([
@@ -182,4 +223,4 @@ const nextProblems = async (userId, focus) => {
         : { source: "rules", problems: rulePicks(focus).slice(0, 10) }
 }
 
-module.exports = { buildInsights, getInsights, getPractice, getSkills }
+module.exports = { buildInsights, getInsights, getPractice, getSkills, getProgress }

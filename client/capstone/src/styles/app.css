@@ -1148,3 +1148,15 @@
   text-align: left;
   font-weight: 600;
 }
+
+/* ---------- Progress ---------- */
+.goal-form {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.goal-actions {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+}

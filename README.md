@@ -34,6 +34,7 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
 * **Dashboard**: headline numbers, an activity chart, a difficulty split, most practiced topics and what to learn next.
 * **Analytics**: the same charts plus an interactive **knowledge tree**, with every topic placed by prerequisite depth and coloured by your level. Hover a topic to trace what it builds on and unlocks.
 * **Practice**: consistency (streaks, active days and weeks, solves by weekday) across both platforms; attempt and success analysis from Codeforces verdicts (solve rate, first-try rate, submissions to solve, why submissions failed, hardest topics, still unsolved); and LeetCode next to Codeforces by difficulty and topic.
+* **Progress**: weekly goals (problems per week and how many medium or hard, with this week, the last 8 weeks and a streak), difficulty progression per quarter on each platform, and a learning path: every prerequisite on the way to a topic you pick, in order, with problems for the steps you can learn now.
 * **Skills** (machine learning, trained on 6.9M Codeforces attempts): your skill profile and group, weakness patterns (verdicts you get on a topic far more than other users at your level), and difficulty prediction (your chance by rating, your stretch rating, and your chance on each unsolved problem).
 * Light and dark themes, and layouts that work down to phone width.
 
@@ -41,7 +42,6 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
 
 * More platforms (HackerRank and others)
 * Private repos through GitHub sign-in
-* Learning paths, weekly goals and progress tracking
 
 ---
 
@@ -104,6 +104,10 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
    * **Consistency**: streaks of days with a solve, active days and weeks in the last 52 weeks, and solves per weekday, from both platforms.
    * **Attempts and success**: solve rate, first-try rate, submissions per solve, failed verdicts, and the same by difficulty and topic. Only Codeforces has failed submissions; GitHub repos keep accepted code only.
    * **Platform comparison**: solves by difficulty and by topic on each platform.
+8. **Progress** (`progress.js`).
+   * **Weekly goals**: saved on the user (`goals` in MongoDB). Weeks run Monday to Sunday on the calendar day each solve was written with; first solves on both platforms count. The streak is the number of weeks in a row with the goal met, ending this week once it is met, otherwise last week.
+   * **Difficulty progression**: per platform, the last 12 quarters with a solve there. LeetCode: solves per difficulty and the medium-or-hard share; Codeforces: the mean rating of solved rated problems. The trend compares the last 4 of those quarters with the 4 before.
+   * **Learning path**: the target topic and all of its prerequisites in the knowledge tree, ordered by depth. A step is *done* when its level is developing or strong, *learn now* when all of its prerequisites are done, and *later* otherwise. Steps not done get 3 problems, picked like Learn next. Without a chosen target, the path goes to the deepest topic still weak or not started.
 
 ---
 
@@ -215,6 +219,8 @@ Every route is under `/api`. All routes except register and login need an `Autho
 | `DELETE` | `/repos/:id` | Unlink a repo and remove its solves from the graph |
 | `GET` | `/insights` | Totals, activity, topic scores, strengths, weaknesses, learn next, recommended problems and the knowledge tree |
 | `GET` | `/practice` | Consistency, Codeforces attempts and success, and the platform comparison |
+| `GET` | `/progress` | Weekly goals and progress, difficulty progression and the learning path |
+| `PUT` | `/goals` | Save `weeklyProblems` (1 to 100, `null` clears), `weeklyHarder` (up to `weeklyProblems`) and `pathTarget` (a knowledge-tree topic, `""` for automatic) |
 | `GET` | `/skills` | Skill profile, weakness patterns and difficulty prediction from the ML service; `data` is `null` when it isn't running |
 
 ---
@@ -304,9 +310,9 @@ CodeInsight/
 
 * [x] Recommended problems
 * [x] Learn-next topics from the knowledge tree
-* [ ] Difficulty progression
-* [ ] Learning paths
-* [ ] Weekly goals and progress tracking
+* [x] Difficulty progression (per quarter, per platform, with a trend)
+* [x] Learning paths (prerequisite chains through the knowledge tree, with problems per step)
+* [x] Weekly goals and progress tracking (goals, last 8 weeks, streak)
 
 ---
 
@@ -317,6 +323,8 @@ CodeInsight/
 * A problem released since the last weekly load of the problem list is skipped until the next load.
 * LeetCode (through GitHub repos) and Codeforces are the only platforms so far. Attempt and success analysis uses Codeforces only, since repos keep accepted code only.
 * One Codeforces handle per user.
+* Topic levels, and so the learning path, come from LeetCode solves only; Codeforces solves count in goals, progression, Practice and Skills.
+* Weekly goals count solves as of the last sync, not live.
 
 ---
 
@@ -348,4 +356,4 @@ Software Engineering: Testing and creating end-to-end pipelines
 
 🚧 **In active development.**
 
-Authentication, GitHub and Codeforces sync, the Neo4j knowledge graph, the analysis, the Practice and Skills pages and the dashboard all work end to end; Stages 1 to 3 are complete. A Python ML service serves the next-problem recommender and the three skill models, all trained locally. Next up: Stage 4, personalized learning.
+Authentication, GitHub and Codeforces sync, the Neo4j knowledge graph, the analysis, the Practice, Skills and Progress pages and the dashboard all work end to end; **all four roadmap stages are complete**. A Python ML service serves the next-problem recommender and the three skill models, all trained locally.
