@@ -1,0 +1,415 @@
+{
+  "_split": {
+    "validation_cutoff": "2026-07-06",
+    "test_cutoff": "2026-08-31",
+    "validation_users": 167,
+    "test_users": 245,
+    "targets_per_user": 5,
+    "unseen_share": 0.0398,
+    "solves": 137803,
+    "users": 998,
+    "problems": 2417
+  },
+  "popular": {
+    "users": 245,
+    "recall@10": 0.0731,
+    "ndcg@10": 0.0626,
+    "recall@50": 0.2302,
+    "ndcg@50": 0.1194,
+    "settings": {
+      "window_days": null
+    },
+    "train_seconds": 0.0,
+    "tried": [
+      {
+        "window_days": null,
+        "val_ndcg@10": 0.066,
+        "seconds": 0.0
+      },
+      {
+        "window_days": 30,
+        "val_ndcg@10": 0.0137,
+        "seconds": 0.0
+      },
+      {
+        "window_days": 90,
+        "val_ndcg@10": 0.0179,
+        "seconds": 0.0
+      },
+      {
+        "window_days": 365,
+        "val_ndcg@10": 0.0641,
+        "seconds": 0.0
+      }
+    ]
+  },
+  "app-rules": {
+    "users": 245,
+    "recall@10": 0.0033,
+    "ndcg@10": 0.0026,
+    "recall@50": 0.0273,
+    "ndcg@50": 0.0115,
+    "settings": {
+      "topics": 5,
+      "per_topic": 10,
+      "codeforces": false
+    },
+    "train_seconds": 0.1,
+    "tried": [
+      {
+        "topics": 5,
+        "per_topic": 10,
+        "codeforces": false,
+        "val_ndcg@10": 0.0106,
+        "seconds": 0.1
+      }
+    ]
+  },
+  "itemknn": {
+    "users": 245,
+    "recall@10": 0.0763,
+    "ndcg@10": 0.0636,
+    "recall@50": 0.2448,
+    "ndcg@50": 0.1227,
+    "settings": {
+      "shrink": 100,
+      "halflife_days": 180,
+      "neighbors": 100
+    },
+    "train_seconds": 0.3,
+    "tried": [
+      {
+        "shrink": 10,
+        "halflife_days": null,
+        "neighbors": 100,
+        "val_ndcg@10": 0.059,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 10,
+        "halflife_days": null,
+        "neighbors": 400,
+        "val_ndcg@10": 0.063,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 10,
+        "halflife_days": 180,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0614,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 10,
+        "halflife_days": 180,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0648,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 100,
+        "halflife_days": null,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0715,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 100,
+        "halflife_days": null,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0642,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 100,
+        "halflife_days": 180,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0737,
+        "seconds": 0.3
+      },
+      {
+        "shrink": 100,
+        "halflife_days": 180,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0651,
+        "seconds": 0.3
+      }
+    ]
+  },
+  "ease": {
+    "users": 245,
+    "recall@10": 0.0899,
+    "ndcg@10": 0.0684,
+    "recall@50": 0.249,
+    "ndcg@50": 0.1251,
+    "settings": {
+      "lam": 800,
+      "halflife_days": null
+    },
+    "train_seconds": 1.6,
+    "tried": [
+      {
+        "lam": 50,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0658,
+        "seconds": 0.8
+      },
+      {
+        "lam": 50,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0636,
+        "seconds": 0.8
+      },
+      {
+        "lam": 200,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0672,
+        "seconds": 0.8
+      },
+      {
+        "lam": 200,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0639,
+        "seconds": 1.5
+      },
+      {
+        "lam": 800,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0743,
+        "seconds": 1.5
+      },
+      {
+        "lam": 800,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0715,
+        "seconds": 1.5
+      }
+    ]
+  },
+  "als": {
+    "users": 245,
+    "recall@10": 0.0659,
+    "ndcg@10": 0.0503,
+    "recall@50": 0.202,
+    "ndcg@50": 0.0992,
+    "settings": {
+      "factors": 128,
+      "regularization": 0.1,
+      "alpha": 20.0,
+      "iterations": 20,
+      "halflife_days": null
+    },
+    "train_seconds": 0.2,
+    "tried": [
+      {
+        "factors": 64,
+        "regularization": 0.01,
+        "alpha": 5.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0591,
+        "seconds": 0.6
+      },
+      {
+        "factors": 64,
+        "regularization": 0.01,
+        "alpha": 20.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0522,
+        "seconds": 0.2
+      },
+      {
+        "factors": 64,
+        "regularization": 0.1,
+        "alpha": 5.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0569,
+        "seconds": 0.2
+      },
+      {
+        "factors": 64,
+        "regularization": 0.1,
+        "alpha": 20.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0519,
+        "seconds": 0.2
+      },
+      {
+        "factors": 128,
+        "regularization": 0.01,
+        "alpha": 5.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0554,
+        "seconds": 0.2
+      },
+      {
+        "factors": 128,
+        "regularization": 0.01,
+        "alpha": 20.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.06,
+        "seconds": 0.2
+      },
+      {
+        "factors": 128,
+        "regularization": 0.1,
+        "alpha": 5.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0593,
+        "seconds": 0.2
+      },
+      {
+        "factors": 128,
+        "regularization": 0.1,
+        "alpha": 20.0,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0662,
+        "seconds": 0.2
+      }
+    ]
+  },
+  "ranker": {
+    "users": 245,
+    "recall@10": 0.0712,
+    "ndcg@10": 0.0497,
+    "recall@50": 0.2323,
+    "ndcg@50": 0.1078,
+    "settings": {
+      "n_candidates": 150,
+      "max_iter": 400,
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "ease_lam": 500,
+      "cf": false,
+      "cutoff": 1788197984,
+      "candidate_recall": 0.5973154362416108
+    },
+    "candidate_recall_val": 0.5973,
+    "features": [
+      "pop_7d",
+      "pop_30d",
+      "pop_90d",
+      "pop_all",
+      "item_age_days",
+      "item_solvers_share_recent",
+      "ease",
+      "ease_rank",
+      "pop30_rank",
+      "tag_affinity",
+      "tag_affinity_max",
+      "item_n_tags",
+      "user_solves",
+      "user_solves_30d",
+      "user_days_idle",
+      "item_difficulty",
+      "item_ac_rate",
+      "user_share_hard",
+      "difficulty_gap"
+    ],
+    "train_seconds": 3.1
+  },
+  "sasrec": {
+    "users": 245,
+    "recall@10": 0.1151,
+    "ndcg@10": 0.105,
+    "recall@50": 0.2427,
+    "ndcg@50": 0.1508,
+    "settings": {
+      "dim": 64,
+      "layers": 2,
+      "heads": 2,
+      "max_len": 50,
+      "dropout": 0.2,
+      "epochs": 56,
+      "batch": 256,
+      "lr": 0.001
+    },
+    "train_seconds": 9.5,
+    "tried": [
+      {
+        "dim": 64,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 50,
+        "dropout": 0.2,
+        "epochs": 56,
+        "batch": 256,
+        "lr": 0.001,
+        "seqs": null,
+        "net": null,
+        "val_ndcg@10": 0.0926,
+        "seconds": 17.3
+      },
+      {
+        "dim": 128,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 50,
+        "dropout": 0.2,
+        "epochs": 52,
+        "batch": 256,
+        "lr": 0.001,
+        "seqs": null,
+        "net": null,
+        "val_ndcg@10": 0.0901,
+        "seconds": 12.1
+      }
+    ]
+  },
+  "ranker+sasrec": {
+    "users": 245,
+    "recall@10": 0.1133,
+    "ndcg@10": 0.0985,
+    "recall@50": 0.2627,
+    "ndcg@50": 0.1504,
+    "settings": {
+      "n_candidates": 150,
+      "max_iter": 400,
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "ease_lam": 500,
+      "sasrec": {
+        "dim": 64,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 50,
+        "dropout": 0.2,
+        "epochs": 56,
+        "batch": 256,
+        "lr": 0.001
+      }
+    },
+    "candidate_recall_val": 0.6443,
+    "features": [
+      "pop_7d",
+      "pop_30d",
+      "pop_90d",
+      "pop_all",
+      "item_age_days",
+      "item_solvers_share_recent",
+      "ease",
+      "ease_rank",
+      "pop30_rank",
+      "tag_affinity",
+      "tag_affinity_max",
+      "item_n_tags",
+      "user_solves",
+      "user_solves_30d",
+      "user_days_idle",
+      "item_difficulty",
+      "item_ac_rate",
+      "user_share_hard",
+      "difficulty_gap",
+      "sasrec",
+      "sasrec_rank"
+    ],
+    "train_seconds": 33.8
+  }
+}

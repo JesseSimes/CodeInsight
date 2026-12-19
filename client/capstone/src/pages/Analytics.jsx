@@ -87,6 +87,26 @@ export default function Analytics() {
         </Panel>
 
         <div className="insight-grid">
+          {data.next?.problems.length > 0 && (
+            <Panel
+              style={{ gridColumn: '1 / -1' }}
+              title="Recommended problems"
+              description={data.next.source === 'model'
+                ? 'Picked by the CodeInsight model, trained on the solve order of 1,000 LeetCode users.'
+                : 'From your Learn next topics. The ML service is not running.'}
+            >
+              <ol className="platform-list" role="list">
+                {data.next.problems.map((p) => (
+                  <li key={p.slug} className="platform-row">
+                    <span className="platform-mono" aria-hidden="true">{p.difficulty[0]}</span>
+                    <a className="text-link platform-name" href={`https://leetcode.com/problems/${p.slug}/`} target="_blank" rel="noreferrer">{p.title}</a>
+                    <span className="platform-side"><Badge tone="neutral">{p.difficulty}</Badge></span>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
+
           <Panel style={{ gridColumn: '1 / -1' }} title="Learn next" description="Topics you are ready for. Each one also unlocks the weak topics that depend on it.">
             {data.focus.length === 0 ? <p className="section-intro">Every topic in the knowledge tree is covered.</p> : (
               <ul className="platform-list" role="list">

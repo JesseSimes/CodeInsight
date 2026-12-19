@@ -1,4 +1,5 @@
 const { run } = require("../config/neo4j")
+const { modelPicks, rulePicks } = require("./recommend")
 
 const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -107,7 +108,22 @@ const getInsights = async (userId) => {
     const byTopic = Object.fromEntries(picks.map(p => [p.name, p.problems]))
     insights.focus.forEach(f => { f.problems = byTopic[f.topic] || [] })
 
-    return { solved, difficulty, activity, ...insights }
+    return { solved, difficulty, activity, ...insights, next: await nextProblems(userId, insights.focus) }
+}
+
+// Up to 10 problems to solve next: the model's picks when the ML service is up, else the rule picks.
+const nextProblems = async (userId, focus) => {
+    // Oldest first; undated solves go first, since they are most likely old.
+    const history = await run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem)
+        WITH p, min(datetime(r.solvedAt)) AS at
+        RETURN p.slug AS slug ORDER BY at IS NOT NULL, at`, { userId })
+    const slugs = await modelPicks(history.map(h => h.slug))
+    // Keep the model's order; drop paid problems and ones the graph does not know.
+    const found = slugs ? await run(`UNWIND range(0, size($slugs) - 1) AS i
+        MATCH (p:Problem {slug: $slugs[i]}) WHERE NOT p.paidOnly
+        RETURN p {.slug, .title, .difficulty} AS problem ORDER BY i LIMIT 10`, { slugs }) : []
+    return found.length ? { source: "model", problems: found.map(f => f.problem) }
+        : { source: "rules", problems: rulePicks(focus).slice(0, 10) }
 }
 
 module.exports = { buildInsights, getInsights }

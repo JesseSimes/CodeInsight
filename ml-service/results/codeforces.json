@@ -1,0 +1,515 @@
+{
+  "_split": {
+    "validation_cutoff": "2024-07-26",
+    "test_cutoff": "2024-09-23",
+    "validation_users": 8143,
+    "test_users": 9529,
+    "targets_per_user": 5,
+    "unseen_share": 0.6163,
+    "solves": 6501189,
+    "users": 14583,
+    "problems": 9734
+  },
+  "popular": {
+    "users": 9529,
+    "recall@10": 0.0971,
+    "ndcg@10": 0.071,
+    "recall@50": 0.2652,
+    "ndcg@50": 0.1299,
+    "settings": {
+      "window_days": 30
+    },
+    "train_seconds": 1,
+    "tried": [
+      {
+        "window_days": null,
+        "val_ndcg@10": 0.0291,
+        "seconds": 1.1
+      },
+      {
+        "window_days": 30,
+        "val_ndcg@10": 0.0597,
+        "seconds": 0.9
+      },
+      {
+        "window_days": 90,
+        "val_ndcg@10": 0.0406,
+        "seconds": 0.9
+      },
+      {
+        "window_days": 365,
+        "val_ndcg@10": 0.0305,
+        "seconds": 0.9
+      }
+    ]
+  },
+  "app-rules": {
+    "users": 9529,
+    "recall@10": 0.0026,
+    "ndcg@10": 0.0019,
+    "recall@50": 0.0138,
+    "ndcg@50": 0.0056,
+    "settings": {
+      "topics": 5,
+      "per_topic": 10,
+      "codeforces": true
+    },
+    "train_seconds": 18.6,
+    "tried": [
+      {
+        "topics": 5,
+        "per_topic": 10,
+        "codeforces": true,
+        "val_ndcg@10": 0.0024,
+        "seconds": 15
+      }
+    ]
+  },
+  "itemknn": {
+    "users": 9529,
+    "recall@10": 0.0448,
+    "ndcg@10": 0.0333,
+    "recall@50": 0.164,
+    "ndcg@50": 0.0741,
+    "settings": {
+      "shrink": 10,
+      "halflife_days": 180,
+      "neighbors": 100
+    },
+    "train_seconds": 22.7,
+    "tried": [
+      {
+        "shrink": 10,
+        "halflife_days": null,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0205,
+        "seconds": 19.6
+      },
+      {
+        "shrink": 10,
+        "halflife_days": null,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0159,
+        "seconds": 19.4
+      },
+      {
+        "shrink": 10,
+        "halflife_days": 180,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0388,
+        "seconds": 19.7
+      },
+      {
+        "shrink": 10,
+        "halflife_days": 180,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0244,
+        "seconds": 20.1
+      },
+      {
+        "shrink": 100,
+        "halflife_days": null,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0207,
+        "seconds": 19.3
+      },
+      {
+        "shrink": 100,
+        "halflife_days": null,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0161,
+        "seconds": 20.1
+      },
+      {
+        "shrink": 100,
+        "halflife_days": 180,
+        "neighbors": 100,
+        "val_ndcg@10": 0.0384,
+        "seconds": 20.1
+      },
+      {
+        "shrink": 100,
+        "halflife_days": 180,
+        "neighbors": 400,
+        "val_ndcg@10": 0.0243,
+        "seconds": 19.9
+      }
+    ]
+  },
+  "ease": {
+    "users": 9529,
+    "recall@10": 0.0584,
+    "ndcg@10": 0.0478,
+    "recall@50": 0.1684,
+    "ndcg@50": 0.0853,
+    "settings": {
+      "lam": 500,
+      "halflife_days": 180
+    },
+    "train_seconds": 30.5,
+    "tried": [
+      {
+        "lam": 500,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0237,
+        "seconds": 29
+      },
+      {
+        "lam": 500,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0469,
+        "seconds": 27.7
+      },
+      {
+        "lam": 2000,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0245,
+        "seconds": 27.6
+      },
+      {
+        "lam": 2000,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0469,
+        "seconds": 27.6
+      },
+      {
+        "lam": 8000,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0241,
+        "seconds": 27.5
+      },
+      {
+        "lam": 8000,
+        "halflife_days": 180,
+        "val_ndcg@10": 0.0468,
+        "seconds": 28.1
+      }
+    ]
+  },
+  "als": {
+    "users": 9529,
+    "recall@10": 0.0271,
+    "ndcg@10": 0.0202,
+    "recall@50": 0.0976,
+    "ndcg@50": 0.0443,
+    "settings": {
+      "factors": 64,
+      "regularization": 0.01,
+      "alpha": 5,
+      "iterations": 20,
+      "halflife_days": null
+    },
+    "train_seconds": 4.2,
+    "tried": [
+      {
+        "factors": 64,
+        "regularization": 0.01,
+        "alpha": 5,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0235,
+        "seconds": 4.1
+      },
+      {
+        "factors": 64,
+        "regularization": 0.01,
+        "alpha": 20,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0218,
+        "seconds": 4.2
+      },
+      {
+        "factors": 64,
+        "regularization": 0.1,
+        "alpha": 5,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0232,
+        "seconds": 3.9
+      },
+      {
+        "factors": 64,
+        "regularization": 0.1,
+        "alpha": 20,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0217,
+        "seconds": 3.9
+      },
+      {
+        "factors": 128,
+        "regularization": 0.01,
+        "alpha": 5,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0222,
+        "seconds": 4.8
+      },
+      {
+        "factors": 128,
+        "regularization": 0.01,
+        "alpha": 20,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0211,
+        "seconds": 4.9
+      },
+      {
+        "factors": 128,
+        "regularization": 0.1,
+        "alpha": 5,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0222,
+        "seconds": 4.9
+      },
+      {
+        "factors": 128,
+        "regularization": 0.1,
+        "alpha": 20,
+        "iterations": 20,
+        "halflife_days": null,
+        "val_ndcg@10": 0.0212,
+        "seconds": 4.9
+      }
+    ]
+  },
+  "rating-popular": {
+    "users": 9529,
+    "recall@10": 0.1029,
+    "ndcg@10": 0.0743,
+    "recall@50": 0.25,
+    "ndcg@50": 0.1261,
+    "settings": {
+      "window_days": 30,
+      "step": 100,
+      "width": 300
+    },
+    "train_seconds": 1.5,
+    "tried": [
+      {
+        "window_days": 30,
+        "step": 0,
+        "width": 150,
+        "val_ndcg@10": 0.0641,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 30,
+        "step": 0,
+        "width": 300,
+        "val_ndcg@10": 0.0676,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 30,
+        "step": 100,
+        "width": 150,
+        "val_ndcg@10": 0.0667,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 30,
+        "step": 100,
+        "width": 300,
+        "val_ndcg@10": 0.0696,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 30,
+        "step": 200,
+        "width": 150,
+        "val_ndcg@10": 0.0665,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 30,
+        "step": 200,
+        "width": 300,
+        "val_ndcg@10": 0.0691,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 0,
+        "width": 150,
+        "val_ndcg@10": 0.0413,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 0,
+        "width": 300,
+        "val_ndcg@10": 0.0415,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 100,
+        "width": 150,
+        "val_ndcg@10": 0.0459,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 100,
+        "width": 300,
+        "val_ndcg@10": 0.046,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 200,
+        "width": 150,
+        "val_ndcg@10": 0.0465,
+        "seconds": 1.3
+      },
+      {
+        "window_days": 90,
+        "step": 200,
+        "width": 300,
+        "val_ndcg@10": 0.0485,
+        "seconds": 1.3
+      }
+    ]
+  },
+  "ranker": {
+    "users": 9529,
+    "recall@10": 0.1686,
+    "ndcg@10": 0.1413,
+    "recall@50": 0.3166,
+    "ndcg@50": 0.1936,
+    "settings": {
+      "n_candidates": 150,
+      "max_iter": 400,
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "ease_lam": 500
+    },
+    "candidate_recall_val": 0.5325,
+    "features": [
+      "pop_7d",
+      "pop_30d",
+      "pop_90d",
+      "pop_all",
+      "item_age_days",
+      "item_solvers_share_recent",
+      "ease",
+      "ease_rank",
+      "pop30_rank",
+      "tag_affinity",
+      "tag_affinity_max",
+      "item_n_tags",
+      "user_solves",
+      "user_solves_30d",
+      "user_days_idle",
+      "rp",
+      "rp_rank",
+      "item_rating",
+      "rating_gap",
+      "rating_gap_abs",
+      "user_level",
+      "item_mean_fails",
+      "user_recent_rating_gap"
+    ],
+    "train_seconds": 132.7
+  },
+  "sasrec": {
+    "users": 9529,
+    "recall@10": 0.1504,
+    "ndcg@10": 0.1328,
+    "recall@50": 0.2678,
+    "ndcg@50": 0.174,
+    "settings": {
+      "dim": 128,
+      "layers": 2,
+      "heads": 2,
+      "max_len": 100,
+      "dropout": 0.2,
+      "epochs": 27,
+      "batch": 128,
+      "lr": 0.001
+    },
+    "train_seconds": 3081.9,
+    "tried": [
+      {
+        "dim": 128,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 100,
+        "dropout": 0.2,
+        "epochs": 27,
+        "batch": 128,
+        "lr": 0.001,
+        "val_ndcg@10": 0.0955,
+        "seconds": 1728.9
+      },
+      {
+        "dim": 128,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 200,
+        "dropout": 0.2,
+        "epochs": 28,
+        "batch": 64,
+        "lr": 0.001,
+        "val_ndcg@10": 0.0951,
+        "seconds": 642.6
+      }
+    ]
+  },
+  "ranker+sasrec": {
+    "users": 9529,
+    "recall@10": 0.1844,
+    "ndcg@10": 0.1594,
+    "recall@50": 0.334,
+    "ndcg@50": 0.2122,
+    "settings": {
+      "n_candidates": 150,
+      "max_iter": 400,
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "ease_lam": 500,
+      "sasrec": {
+        "dim": 128,
+        "layers": 2,
+        "heads": 2,
+        "max_len": 100,
+        "dropout": 0.2,
+        "epochs": 27,
+        "batch": 128,
+        "lr": 0.001
+      }
+    },
+    "candidate_recall_val": 0.5887,
+    "features": [
+      "pop_7d",
+      "pop_30d",
+      "pop_90d",
+      "pop_all",
+      "item_age_days",
+      "item_solvers_share_recent",
+      "ease",
+      "ease_rank",
+      "pop30_rank",
+      "tag_affinity",
+      "tag_affinity_max",
+      "item_n_tags",
+      "user_solves",
+      "user_solves_30d",
+      "user_days_idle",
+      "rp",
+      "rp_rank",
+      "item_rating",
+      "rating_gap",
+      "rating_gap_abs",
+      "user_level",
+      "item_mean_fails",
+      "user_recent_rating_gap",
+      "sasrec",
+      "sasrec_rank"
+    ],
+    "train_seconds": 2661.7
+  }
+}
