@@ -64,5 +64,8 @@ export const fetchInsights = (token) => request('/api/insights', { token })
 // Response: { data: { consistency, codeforces, comparison } }; the last two are null without a Codeforces handle
 export const fetchPractice = (token) => request('/api/practice', { token })
 
+// Response: { data: { profile, patterns, prediction, hasCodeforces } }, or data null if the ML service is down
+export const fetchSkills = (token) => request('/api/skills', { token })
+
 export const accountLabel = (repo) => (repo.platform === 'codeforces' ? `Codeforces: ${repo.owner}` : `${repo.owner}/${repo.name}`)
 export const accountMono = (repo) => (repo.platform === 'codeforces' ? 'CF' : 'GH')

@@ -34,13 +34,13 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
 * **Dashboard**: headline numbers, an activity chart, a difficulty split, most practiced topics and what to learn next.
 * **Analytics**: the same charts plus an interactive **knowledge tree**, with every topic placed by prerequisite depth and coloured by your level. Hover a topic to trace what it builds on and unlocks.
 * **Practice**: consistency (streaks, active days and weeks, solves by weekday) across both platforms; attempt and success analysis from Codeforces verdicts (solve rate, first-try rate, submissions to solve, why submissions failed, hardest topics, still unsolved); and LeetCode next to Codeforces by difficulty and topic.
+* **Skills** (machine learning, trained on 6.9M Codeforces attempts): your skill profile and group, weakness patterns (verdicts you get on a topic far more than other users at your level), and difficulty prediction (your chance by rating, your stretch rating, and your chance on each unsolved problem).
 * Light and dark themes, and layouts that work down to phone width.
 
 ### Planned
 
 * More platforms (HackerRank and others)
 * Private repos through GitHub sign-in
-* A Python machine-learning service for skill profiling, weakness patterns and difficulty prediction
 * Learning paths, weekly goals and progress tracking
 
 ---
@@ -157,7 +157,7 @@ Open <http://localhost:5173>, create an account, go to **Coding accounts** and l
 
 ### 4. Start the ML service (optional)
 
-**Recommended problems** on the Analytics page come from the trained model when the ML service runs, and from the Learn next topics when it doesn't. Set it up and start it as in [ml-service/README.md](ml-service/README.md#service); it listens on <http://127.0.0.1:8000>.
+**Recommended problems** on Overview and Analytics come from the trained model when the ML service runs, and from the Learn next topics when it doesn't. The **Skills** page needs it. Set it up and start it as in [ml-service/README.md](ml-service/README.md#service); it listens on <http://127.0.0.1:8000>.
 
 ### Environment variables
 
@@ -215,6 +215,7 @@ Every route is under `/api`. All routes except register and login need an `Autho
 | `DELETE` | `/repos/:id` | Unlink a repo and remove its solves from the graph |
 | `GET` | `/insights` | Totals, activity, topic scores, strengths, weaknesses, learn next, recommended problems and the knowledge tree |
 | `GET` | `/practice` | Consistency, Codeforces attempts and success, and the platform comparison |
+| `GET` | `/skills` | Skill profile, weakness patterns and difficulty prediction from the ML service; `data` is `null` when it isn't running |
 
 ---
 
@@ -256,7 +257,7 @@ CodeInsight/
 │   ├── test/                     Unit tests
 │   └── .env.example
 │
-├── ml-service/                   ML: datasets, training (train.py), results, and the FastAPI service (app.py)
+├── ml-service/                   ML: datasets, training (train.py, train_skills.py), results, and the FastAPI service (app.py)
 │   └── data/                     The built dataset (gitignored)
 │
 └── README.md
@@ -293,10 +294,10 @@ CodeInsight/
 * [x] Evaluation setup and baselines (time split, Recall@10 and NDCG@10)
 * [x] Next-problem recommender trained locally: two-stage ranker + SASRec, +115% over the best baseline on Codeforces ([results](ml-service/results/REPORT.md))
 * [x] Feature engineering
-* [ ] Skill profiling and clustering
-* [ ] Weakness pattern detection
-* [ ] Difficulty prediction
-* [x] Python ML API (FastAPI service for the LeetCode model)
+* [x] Skill profiling and clustering (k-means over topic and difficulty shares of 14,109 users; stable at ARI 0.954)
+* [x] Weakness pattern detection (verdict rates against a population baseline by topic and level; patterns hold up 59% vs 47% by chance)
+* [x] Difficulty prediction (gradient-boosted trees, AUC 0.807 vs 0.778 for logistic regression, well calibrated; [details](ml-service/README.md#skill-models-stage-3))
+* [x] Python ML API (FastAPI service for the recommender and the skill models)
 * [x] Node.js integration (model picks on the Analytics page, rule picks when the service is down)
 
 ### Stage 4: Personalized learning
@@ -347,4 +348,4 @@ Software Engineering: Testing and creating end-to-end pipelines
 
 🚧 **In active development.**
 
-Authentication, GitHub and Codeforces sync, the Neo4j knowledge graph, the analysis, the Practice page and the dashboard all work end to end; Stage 2 is complete. The trained next-problem model is served by a Python ML service and shown on Overview and Analytics. Next up: skill profiling and the rest of Stages 3 and 4.
+Authentication, GitHub and Codeforces sync, the Neo4j knowledge graph, the analysis, the Practice and Skills pages and the dashboard all work end to end; Stages 1 to 3 are complete. A Python ML service serves the next-problem recommender and the three skill models, all trained locally. Next up: Stage 4, personalized learning.

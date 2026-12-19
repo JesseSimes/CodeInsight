@@ -170,6 +170,7 @@ VS Code: **ML service (FastAPI on http://127.0.0.1:8000)** in Run and Debug. Int
 | Route | What it does |
 |---|---|
 | `GET /health` | `{"status": "ok", "model": "sasrec-leethub", "problems": 2417}` |
+| `POST /skills` | Body `{"codeforces": [...], "topics": {...}, "difficulty": {...}}`: the user's Codeforces rows as the app stores them, and solved counts per topic and difficulty on both platforms. Returns the skill profile, weakness patterns and difficulty prediction (see below); each is `null` without enough data. Answers `503` if `models/skills/` is missing |
 | `POST /recommend` | Body `{"solved": ["two-sum", "valid-parentheses", ...], "k": 10}`, with slugs **oldest first** (order matters: the model predicts what comes next). Returns the `k` problems the user is most likely to solve next, each with `slug`, `title`, `difficulty` and `score`, never one already solved |
 
 The Node API calls it from `server/src/services/recommend.js` (URL in `ML_URL`) with the user's solves from Neo4j, oldest first, and shows the picks as **Recommended problems** on the Analytics page. If the service is down or slower than 2 s, the page shows the rule picks instead.
@@ -180,7 +181,54 @@ Example: after Two Sum, Valid Parentheses, Merge Two Sorted Lists, Best Time to 
 
 It needs `models/leethub/sasrec.pt` and `data/processed/lh_items.parquet` and refuses to start if they don't match. Both are committed (about 1.2 MB: model weights and the public problem list, no user data), so a fresh clone can run the service without training. Everything else in `models/` and `data/` stays gitignored; after retraining, commit the new pair together. The served checkpoint learned from solves up to the test cutoff (2026-08-31); retrain on all data before relying on it for newer problems.
 
+## Skill models (Stage 3)
+
+`train_skills.py` trains three models on the Codeforces submissions, one row per user and problem tried (6.9M rows from 14,957 users, cached as `data/processed/cf_attempts.parquet`). The rows have the same shape the app stores for a linked handle, so the service reads app data directly. It runs in about 5 minutes on the CPU and processes users in chunks, so it fits in a few GB of RAM.
+
+```powershell
+.venv\Scripts\python train_skills.py
+```
+
+Results are in `results/skills.json`. Everything is scored on a **time split**: the last 10% of attempts (from 2024-09-23 on) are only used for testing.
+
+**1. Difficulty prediction**: the chance a user eventually solves a problem they try. The inputs are the problem's rating and topics, and the user's record *before that moment*: tries, solve and fail rates, the mean rating of their last 20 solves, their best solve, the gap between those and the problem, and their record on the problem's topics. The model is gradient-boosted trees (`HistGradientBoostingClassifier`) trained on 3M attempts and tested on 690k later ones:
+
+| Model | AUC | Log loss | Brier |
+|---|---|---|---|
+| **Gradient-boosted trees** | **0.807** | **0.194** | **0.052** |
+| Logistic regression on rating gap and solve rate | 0.778 | 0.204 | 0.055 |
+| Constant (the training solve rate) | 0.500 | 0.235 | 0.059 |
+
+It is well calibrated: attempts it gives about 53% were solved 54% of the time, and those it gives about 73% were solved 73% of the time. 94% of tried problems end up solved (people mostly try problems they can do), so the interesting part is the hard end. The app shows a chance-by-rating curve, the highest rating where the chance is still 50% (the *stretch rating*), and a chance for each problem the user tried and hasn't solved.
+
+**2. Skill profiles**: what a user's solves are made of, as the share of solves per topic and per difficulty, standardized and grouped with k-means. These are the 14,109 users with 30 or more solves.
+- **Number of groups:** chosen by silhouette over 4 to 10; 4 scored best, at 0.125. The groups overlap (shares change gradually between users), but they are very stable: the same grouping found again on half the users with another seed agrees at an adjusted Rand index of 0.954.
+- **The groups**, named after the topics they lean on most:
+  - mostly easy problems with Binary Search and Two Pointers (40%)
+  - Simulation and String (27%)
+  - Graph Theory and Depth-First Search at medium level (25%)
+  - hard problems with Tree and Probability (8%)
+- **In the app:** the user's group, plus the topics that make up a much bigger or smaller share of their solves than a typical user's. LeetCode and Codeforces solves count together.
+
+**3. Weakness patterns**: a topic and verdict that a user gets far more often than other users do.
+- **The baseline:** from the training period, each failed verdict's rate per submission is learned per topic, and per how far the problem is above the user's level (5 bands of rating gap).
+- **A user's expected count:** the sum of those rates over their own submissions.
+- **A pattern:** at least 8 failures, 1.5 times the expected count, and a z-score of 3 or more. For example, 41 time-limit failures on Interactive problems where 19.5 would be typical.
+- **Do they hold up?** For 2,000 users with 30 or more attempts on both sides of the cutoff:
+  - 59.3% of the patterns found before the cutoff still showed more than the expected failures after it, against 46.8% for every topic and verdict pair with enough data.
+  - A pair's ratio before the cutoff predicts it after it with a rank correlation of 0.238.
+- **What that means:** real, but noisy, so the app shows at most 5 patterns.
+- **Two variants that didn't help:** adjusting for each user's own overall failure rate (patterns held 54%), and looser thresholds (57%, with 6 to 7 patterns per user).
+
+**Files:** `models/skills/difficulty.pkl` (2.8 MB), `profiles.pkl` and `patterns.json`. They are committed, so a fresh clone serves them without training. Rerun `train_skills.py` and commit them together to update them.
+
+**Limits:**
+- Patterns and prediction need a Codeforces handle; LeetCode has no failed submissions.
+- A LeetCode-only profile uses LeetCode's own difficulty labels where the groups were learned from Codeforces rating bands, so its difficulty mix is approximate.
+- One look-ahead in the features: an earlier problem counts as solved even if its accept came after the current problem's first try (marked `shortcut:` in `skills.py`).
+
 ## Next steps
 
 1. **Combine with the knowledge graph:** rank problems inside the learn-next topics with the learned model, so recommendations are both useful (weak topics) and likely to be solved.
-2. **Map Codeforces tags to the LeetCode topic tree**, so the Codeforces-trained ranker can serve LeetCode users.
+2. **Use difficulty prediction for recommendations:** pick Codeforces problems near the user's stretch rating in their weakest topics.
+3. **Serve the Codeforces-trained ranker** to users with a linked handle, now that Codeforces tags map to the LeetCode topics.

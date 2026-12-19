@@ -1,0 +1,91 @@
+{
+  "attempts": 6917237,
+  "users": 14957,
+  "cutoff": "2024-09-23",
+  "difficulty": {
+    "train": 3000000,
+    "test": 690189,
+    "solve_rate_test": 0.9371,
+    "model": {
+      "auc": 0.8065,
+      "log_loss": 0.1943,
+      "brier": 0.0521
+    },
+    "baseline_logistic_gap_and_rate": {
+      "auc": 0.7783,
+      "log_loss": 0.2043,
+      "brier": 0.0545
+    },
+    "baseline_constant": {
+      "auc": 0.5,
+      "log_loss": 0.2352,
+      "brier": 0.059
+    },
+    "calibration": [
+      {
+        "predicted": 0.15,
+        "actual": 0.208,
+        "n": 289
+      },
+      {
+        "predicted": 0.324,
+        "actual": 0.342,
+        "n": 1469
+      },
+      {
+        "predicted": 0.525,
+        "actual": 0.538,
+        "n": 6744
+      },
+      {
+        "predicted": 0.728,
+        "actual": 0.728,
+        "n": 32056
+      },
+      {
+        "predicted": 0.959,
+        "actual": 0.953,
+        "n": 649631
+      }
+    ]
+  },
+  "patterns": {
+    "users": 2000,
+    "patterns_checked": 1485,
+    "held_after_cutoff": 0.593,
+    "base_rate_any_pair": 0.468,
+    "early_late_spearman": 0.238
+  },
+  "profiles": {
+    "users": 14109,
+    "silhouette_by_k": {
+      "4": 0.1253,
+      "5": 0.1025,
+      "6": 0.0849,
+      "7": 0.0763,
+      "8": 0.0715,
+      "9": 0.0678,
+      "10": 0.0612
+    },
+    "k": 4,
+    "stability_ari": 0.954,
+    "groups": [
+      {
+        "name": "Binary Search and Two Pointers, mostly easy problems",
+        "share": 0.398
+      },
+      {
+        "name": "Simulation and String, mostly easy problems",
+        "share": 0.267
+      },
+      {
+        "name": "Tree and Probability and Statistics, mostly hard problems",
+        "share": 0.081
+      },
+      {
+        "name": "Depth-First Search and Graph Theory, mostly medium problems",
+        "share": 0.254
+      }
+    ]
+  }
+}
