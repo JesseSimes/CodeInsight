@@ -51,7 +51,7 @@ With `haoel/leetcode` synced:
 
 | # | Do | Expect |
 |---|---|---|
-| 3.1 | Open **Overview** | Stat tiles, **Activity**, **Most practiced topics**, **Difficulty**, **Learn next** and **Coding accounts** panels, all with data |
+| 3.1 | Open **Overview** | Stat tiles, **Activity**, **Most practiced topics**, **Difficulty**, **Recommended problems** (top 5), **Learn next** and **Coding accounts** panels, all with data |
 | 3.2 | Hover or tab to the chart bars | A tooltip with the numbers for that bar |
 | 3.3 | Click **Details** on **Learn next** | Opens Analytics |
 | 3.4 | Click a problem link in **Learn next** | Opens that problem on leetcode.com in a new tab |

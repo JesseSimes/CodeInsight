@@ -76,6 +76,24 @@ function Overview({ data, repos }) {
             <DifficultyBar difficulty={data.difficulty} />
           </Panel>
 
+          {data.next?.problems.length > 0 && (
+            <Panel
+              title="Recommended problems"
+              description={data.next.source === 'model' ? 'Picked by the CodeInsight model.' : 'From your Learn next topics.'}
+              action={<Link to="/analytics" className="text-link" style={{ fontSize: 'var(--fs-sm)' }}>All</Link>}
+            >
+              <ol className="platform-list" role="list">
+                {data.next.problems.slice(0, 5).map((p) => (
+                  <li key={p.slug} className="platform-row">
+                    <span className="platform-mono" aria-hidden="true">{p.difficulty[0]}</span>
+                    <a className="text-link platform-name" href={`https://leetcode.com/problems/${p.slug}/`} target="_blank" rel="noreferrer">{p.title}</a>
+                    <span className="platform-side"><Badge tone="neutral">{p.difficulty}</Badge></span>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
+
           <Panel
             title="Learn next"
             description="Topics you are ready for."
