@@ -1,8 +1,9 @@
 const jwt = require('jsonwebtoken')
+const User = require("../models/user.models")
 
 const jwtSecret = process.env.JWT_SECRET
 
-const authMiddleware = (req,res,next) =>{
+const authMiddleware = async (req,res,next) =>{
     try {
         const authHeader = req.headers.authorization;
 
@@ -23,6 +24,11 @@ const authMiddleware = (req,res,next) =>{
         const decoded = jwt.verify(token, jwtSecret);
 
         req.user = decoded;
+
+        // Tokens don't expire, so a deleted account's token must stop working here.
+        if (!(await User.exists({ _id: decoded.id }))) {
+            return res.status(401).json({ message: "Account no longer exists" })
+        }
 
         next();
         

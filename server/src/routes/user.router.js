@@ -2,7 +2,8 @@ const express = require('express')
 const router = express.Router();
 const {
     createUserController,
-    loginUserController
+    loginUserController,
+    deleteAccountController
 } = require ('../controller/user.contoller')
 
 const authMiddleware = require("../middleware/user.middleware")
@@ -20,5 +21,8 @@ router.get("/auth/me", authMiddleware, (req, res) => {
         user: req.user
     });
 });
+
+// delete account (body: { password })
+router.delete("/auth/me", authMiddleware, deleteAccountController)
 
 module.exports = router
