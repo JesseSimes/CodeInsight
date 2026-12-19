@@ -26,19 +26,20 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
 
 * **Accounts**: sign up and log in with a hashed password and a JWT session.
 * **Repo linking**: link any public GitHub repo as `owner/name` or its URL; sync or remove it at any time.
+* **Codeforces**: link a Codeforces handle. Every public submission is read from the Codeforces API, failed ones included.
 * **Repo traversal**: reads every solution file and its commit history, in any common language (Python, Java, C++, C, JavaScript, TypeScript, Go, Rust, Kotlin, Swift, C#, Ruby, Scala, PHP, SQL, Dart).
 * **Problem matching**: works with LeetHub folders (`0001-two-sum/two-sum.py`), flat folders (`C++/two-sum.cpp`) and camelCase names (`3SumClosest/3SumClosest.cpp`, `LRUCache.cpp`).
 * **Knowledge graph**: users, problems, topics and a 35-topic prerequisite tree in Neo4j.
 * **Analysis**: a score and level for every topic, strengths, weaknesses with the reason, and a "learn next" list with recommended problems.
 * **Dashboard**: headline numbers, an activity chart, a difficulty split, most practiced topics and what to learn next.
 * **Analytics**: the same charts plus an interactive **knowledge tree**, with every topic placed by prerequisite depth and coloured by your level. Hover a topic to trace what it builds on and unlocks.
+* **Practice**: consistency (streaks, active days and weeks, solves by weekday) across both platforms; attempt and success analysis from Codeforces verdicts (solve rate, first-try rate, submissions to solve, why submissions failed, hardest topics, still unsolved); and LeetCode next to Codeforces by difficulty and topic.
 * Light and dark themes, and layouts that work down to phone width.
 
 ### Planned
 
-* More platforms (Codeforces, HackerRank and others)
+* More platforms (HackerRank and others)
 * Private repos through GitHub sign-in
-* Success/failure and attempt analysis, consistency tracking
 * A Python machine-learning service for skill profiling, weakness patterns and difficulty prediction
 * Learning paths, weekly goals and progress tracking
 
@@ -63,15 +64,16 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
   ┌──────────────────┐                  ┌──────────────────────┐
   │     MongoDB      │                  │  git clone (GitHub)  │
   │  users, linked   │                  │  LeetCode GraphQL    │
-  │  repos, status   │                  └──────────┬───────────┘
-  └──────────────────┘                             ▼
+  │  accounts        │                  │  Codeforces API      │
+  └──────────────────┘                  └──────────┬───────────┘
+                                                   ▼
                                         ┌──────────────────────┐
                                         │   Neo4j knowledge    │
                                         │   graph + scoring    │
                                         └──────────────────────┘
 ```
 
-* **MongoDB** stores accounts and linked repos (sync status, problem count, last error).
+* **MongoDB** stores accounts and linked accounts: GitHub repos and the Codeforces handle (sync status, problem count, last error).
 * **Neo4j** stores everything the analysis reads: problems, topics, prerequisites and what each user solved.
 
 ### The graph
@@ -81,6 +83,8 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
 (:Problem)-[:TAGGED]->(:Topic {name})
 (:Topic)-[:PREREQUISITE_OF]->(:Topic)        # the knowledge tree, server/src/graph/taxonomy.js
 (:Catalog {loadedAt})                         # when the LeetCode problem list was last loaded
+(:User)-[:CF_TRIED {firstAt, solvedAt, failed}]->(:CFProblem {id, name, rating, difficulty})
+(:CFProblem)-[:TAGGED]->(:Topic)              # Codeforces tags mapped to the same LeetCode topic names
 ```
 
 ### How the analysis works
@@ -95,6 +99,11 @@ Coding platforms show solved counts, rankings and a difficulty split. CodeInsigh
    * **Learn next**: weak topics whose prerequisites are all in place, ranked by how many weak topics they unlock further down the tree. If Dynamic Programming is weak because Recursion is weak, it says to learn Recursion.
    * **Recommended problems**: 3 free problems you haven't solved for each "learn next" topic. Easy ones for a topic you haven't started, medium otherwise. Problems that are mainly about that topic (fewest tags) come first, then the most accepted.
    * **Knowledge tree depth**: the longest chain of prerequisites above a topic, so each topic is drawn after everything it builds on.
+6. **Codeforces** (`codeforces.js`). The public `user.status` API returns every submission with its verdict. They become one row per problem: when it was first tried, when it was first accepted, and the failed verdicts before that. Verdicts after the first accept are ignored, and so are partial scores on optimization problems. Codeforces tags are mapped to the matching LeetCode topics (`dp` is Dynamic Programming, `dsu` is Union-Find); tags with no match are left out. Ratings become difficulty in bands: Easy below 1200, Medium 1200 to 1899, Hard 1900 and up.
+7. **Practice** (`practice.js`).
+   * **Consistency**: streaks of days with a solve, active days and weeks in the last 52 weeks, and solves per weekday, from both platforms.
+   * **Attempts and success**: solve rate, first-try rate, submissions per solve, failed verdicts, and the same by difficulty and topic. Only Codeforces has failed submissions; GitHub repos keep accepted code only.
+   * **Platform comparison**: solves by difficulty and by topic on each platform.
 
 ---
 
@@ -201,10 +210,11 @@ Every route is under `/api`. All routes except register and login need an `Autho
 | `POST` | `/auth/login` | Log in, returns a JWT |
 | `GET` | `/auth/me` | The signed-in user |
 | `GET` | `/repos` | Your linked repos and their sync status |
-| `POST` | `/repos` | Link a repo (`url`: `owner/name` or a GitHub URL) and sync it |
+| `POST` | `/repos` | Link a repo (`url`: `owner/name` or a GitHub URL) or a Codeforces handle (`codeforces`, one per user) and sync it |
 | `POST` | `/repos/:id/sync` | Sync a repo again |
 | `DELETE` | `/repos/:id` | Unlink a repo and remove its solves from the graph |
-| `GET` | `/insights` | Totals, activity, topic scores, strengths, weaknesses, learn next and the knowledge tree |
+| `GET` | `/insights` | Totals, activity, topic scores, strengths, weaknesses, learn next, recommended problems and the knowledge tree |
+| `GET` | `/practice` | Consistency, Codeforces attempts and success, and the platform comparison |
 
 ---
 
@@ -272,10 +282,10 @@ CodeInsight/
 * [x] Strength detection
 * [x] Weakness detection (Neo4j knowledge graph)
 * [x] Knowledge tree visual
-* [ ] Success/failure analysis
-* [ ] Attempt analysis
-* [ ] Platform comparison
-* [ ] Consistency analysis
+* [x] Success/failure analysis (Codeforces verdicts)
+* [x] Attempt analysis (Codeforces submissions)
+* [x] Platform comparison (LeetCode and Codeforces)
+* [x] Consistency analysis
 
 ### Stage 3: ML intelligence
 
@@ -304,7 +314,8 @@ CodeInsight/
 * Only **public** repos can be read for now.
 * File names that abbreviate the problem (`climbStairs` for *Climbing Stairs*) or use an old problem name can't be matched. In `haoel/leetcode` that is about 8% of files; LeetHub repos match fully.
 * A problem released since the last weekly load of the problem list is skipped until the next load.
-* LeetCode is the only platform so far.
+* LeetCode (through GitHub repos) and Codeforces are the only platforms so far. Attempt and success analysis uses Codeforces only, since repos keep accepted code only.
+* One Codeforces handle per user.
 
 ---
 
@@ -336,4 +347,4 @@ Software Engineering: Testing and creating end-to-end pipelines
 
 🚧 **In active development.**
 
-Authentication, GitHub repo sync, the Neo4j knowledge graph, the analysis and the dashboard all work end to end. The trained next-problem model is served by a Python ML service and shown on the Analytics page. Next up: more platforms, deeper attempt analysis, and skill profiling.
+Authentication, GitHub and Codeforces sync, the Neo4j knowledge graph, the analysis, the Practice page and the dashboard all work end to end; Stage 2 is complete. The trained next-problem model is served by a Python ML service and shown on Overview and Analytics. Next up: skill profiling and the rest of Stages 3 and 4.

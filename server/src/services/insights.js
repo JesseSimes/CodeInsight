@@ -1,5 +1,6 @@
 const { run } = require("../config/neo4j")
 const { modelPicks, rulePicks } = require("./recommend")
+const { consistency, attemptStats, comparePlatforms } = require("./practice")
 
 const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -111,6 +112,42 @@ const getInsights = async (userId) => {
     return { solved, difficulty, activity, ...insights, next: await nextProblems(userId, insights.focus) }
 }
 
+// Stage 2: consistency across both platforms, attempts and success from Codeforces verdicts,
+// and LeetCode next to Codeforces. codeforces and comparison are null until a handle is linked.
+const getPractice = async (userId) => {
+    const [lcDates, cfRows, { topics, difficulty }] = await Promise.all([
+        run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
+            WITH p, min(datetime(r.solvedAt)) AS at RETURN toString(at) AS at`, { userId }),
+        run(`MATCH (:User {id: $userId})-[r:CF_TRIED]->(p:CFProblem)
+            OPTIONAL MATCH (p)-[:TAGGED]->(t:Topic)
+            RETURN p.id AS id, p.name AS name, p.rating AS rating, p.difficulty AS difficulty,
+                r.firstAt AS firstAt, r.solvedAt AS solvedAt, r.failed AS failed, collect(t.name) AS topics`, { userId }),
+        topicTotals(userId),
+    ])
+    const dates = [...lcDates.map(d => d.at), ...cfRows.filter(r => r.solvedAt).map(r => r.solvedAt)]
+    return {
+        consistency: consistency(dates),
+        codeforces: cfRows.length ? attemptStats(cfRows) : null,
+        comparison: cfRows.length ? comparePlatforms(topics, difficulty, cfRows) : null,
+    }
+}
+
+// LeetCode solves per topic and per difficulty, each problem once.
+const topicTotals = async (userId) => {
+    const [stats, totals] = await Promise.all([
+        run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
+            MATCH (p)-[:TAGGED]->(t:Topic)
+            RETURN t.name AS topic, sum(CASE p.difficulty WHEN "Easy" THEN 1 ELSE 0 END) AS easy,
+                sum(CASE p.difficulty WHEN "Medium" THEN 1 ELSE 0 END) AS medium,
+                sum(CASE p.difficulty WHEN "Hard" THEN 1 ELSE 0 END) AS hard`, { userId }),
+        run(`MATCH (:User {id: $userId})-[:SOLVED]->(p:Problem) WITH DISTINCT p
+            RETURN p.difficulty AS difficulty, count(*) AS n`, { userId }),
+    ])
+    const difficulty = { Easy: 0, Medium: 0, Hard: 0 }
+    for (const t of totals) difficulty[t.difficulty] = t.n
+    return { topics: stats, difficulty }
+}
+
 // Up to 10 problems to solve next: the model's picks when the ML service is up, else the rule picks.
 const nextProblems = async (userId, focus) => {
     // Oldest first; undated solves go first, since they are most likely old.
@@ -126,4 +163,4 @@ const nextProblems = async (userId, focus) => {
         : { source: "rules", problems: rulePicks(focus).slice(0, 10) }
 }
 
-module.exports = { buildInsights, getInsights }
+module.exports = { buildInsights, getInsights, getPractice }

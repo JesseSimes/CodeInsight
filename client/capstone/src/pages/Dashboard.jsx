@@ -2,24 +2,15 @@ import { useEffect, useState } from 'react'
 import { ActivityChart, DifficultyBar, TopicBars } from '../components/Charts'
 import Link from '../components/Link'
 import PageHeader from '../components/PageHeader'
+import StatTile from '../components/StatTile'
 import Badge from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
 import Panel from '../components/ui/Panel'
 import { buttonClass } from '../components/ui/buttonClass'
 import { lastActive, lastYear } from '../lib/activity'
-import { fetchInsights, listRepos } from '../lib/api'
+import { accountLabel, accountMono, fetchInsights, listRepos } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { firstName, formatIssuedAt } from '../lib/format'
-
-function StatTile({ label, value, detail }) {
-  return (
-    <div className="stat-tile">
-      <span className="stat-label">{label}</span>
-      <span className="stat-value">{value}</span>
-      {detail && <span className="stat-detail">{detail}</span>}
-    </div>
-  )
-}
 
 function RepoList({ repos }) {
   return (
@@ -27,9 +18,9 @@ function RepoList({ repos }) {
       {repos.length === 0 && <li className="platform-meta">No repositories linked yet.</li>}
       {repos.map((repo) => (
         <li key={repo._id} className="platform-row">
-          <span className="platform-mono" aria-hidden="true">GH</span>
+          <span className="platform-mono" aria-hidden="true">{accountMono(repo)}</span>
           <span>
-            <span className="platform-name">{repo.owner}/{repo.name}</span>
+            <span className="platform-name">{accountLabel(repo)}</span>
             <span className="platform-meta" style={{ display: 'block' }}>{repo.solvedCount} problems</span>
           </span>
           <span className="platform-side"><Badge tone={repo.status === 'synced' ? 'success' : 'warning'}>{repo.status}</Badge></span>
@@ -46,7 +37,7 @@ function Overview({ data, repos }) {
   const counted = data.topics.filter((t) => t.level === 'strong' || t.level === 'developing').length
   const strong = data.topics.filter((t) => t.level === 'strong').length
   const recent = lastYear(data.activity).reduce((n, m) => n + m.solved, 0)
-  const synced = repos.filter((r) => r.status === 'synced').length
+  const synced = repos.filter((r) => r.status === 'synced' && r.platform !== 'codeforces').length // LeetCode repos only: data.solved is LeetCode
 
   return (
     <div className="stack">
@@ -142,7 +133,7 @@ export default function Dashboard() {
     listRepos(token).then((r) => setRepos(r.data)).catch(() => {})
     fetchInsights(token).then((r) => setInsights(r.data)).catch(() => {})
   }, [token])
-  const synced = repos.filter((r) => r.status === 'synced')
+  const synced = repos.filter((r) => r.status === 'synced' && r.platform !== 'codeforces')
   const solvedCount = synced.reduce((n, r) => n + r.solvedCount, 0)
   const sessionStarted = formatIssuedAt(user?.iat)
   const title = name ? `Welcome back, ${name}.` : 'Welcome back.'
@@ -158,7 +149,7 @@ export default function Dashboard() {
 
   const steps = [
     { done: true, title: 'Create your CodeInsight account', detail: user?.email ? `Signed in as ${user.email}` : 'You are signed in' },
-    { done: repos.length > 0, title: 'Link a GitHub repository', detail: 'The repo where your LeetCode solutions are synced.' },
+    { done: repos.some((r) => r.platform !== 'codeforces'), title: 'Link a GitHub repository', detail: 'The repo where your LeetCode solutions are synced.' },
     { done: synced.length > 0, title: 'Sync your solved problems', detail: 'CodeInsight walks the repo and builds your knowledge graph.' },
     { done: solvedCount > 0, title: 'Review your analysis', detail: 'Strengths, weaknesses and what to learn next.' },
   ]

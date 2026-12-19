@@ -17,6 +17,8 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 | `https://github.com/haoel/leetcode` | The same repo as a full URL |
 | `codeinsight-test/does-not-exist` | A repo that doesn't exist |
 | `https://gitlab.com/haoel/leetcode` | A host that isn't GitHub |
+| `tourist` | A public Codeforces handle with thousands of submissions |
+| `no_such_user_zz9q` | A Codeforces handle that doesn't exist |
 
 ## 1. Accounts and sign-in
 
@@ -33,7 +35,7 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 | 1.9 | Signed out, open <http://localhost:5173/analytics> | Redirected to **Log in** with "Log in to continue"; after logging in you land on Analytics |
 | 1.10 | Open <http://localhost:5173/nope> | The not-found page |
 
-## 2. Linking repos
+## 2. Linking accounts
 
 | # | Do | Expect |
 |---|---|---|
@@ -44,6 +46,10 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 | 2.5 | Press **Sync** on `haoel/leetcode` | Still 525 problems, with a newer sync time |
 | 2.6 | Press **Remove** on the failed repo | It disappears; the other repo stays |
 | 2.7 | Add a public LeetHub repo of your own, if you have one | **synced**, with the number of problems you solved |
+| 2.8 | Under **Codeforces handle**, link `a b` | "Enter a Codeforces handle: 3 to 24 letters, digits, _ . or -" |
+| 2.9 | Link `no_such_user_zz9q` | It shows **failed** and "Codeforces handle not found"; remove it |
+| 2.10 | Link `tourist` | **Codeforces: tourist**, **synced**, "3068 problems solved" or more. The Codeforces form disappears: one handle per account |
+| 2.11 | Open **Overview** | **Coding accounts** lists both accounts (GH and CF); **Problems solved** still counts LeetCode only, "from 1 repository" |
 
 ## 3. Overview
 
@@ -67,26 +73,43 @@ With `haoel/leetcode` synced:
 | 4.5 | Start the ML service again, reload | The caption says "Picked by the CodeInsight model…" again |
 | 4.6 | Check a few **Strengths** and **Weaknesses** | Strengths are topics with many solves; each weakness has a reason ("Few problems solved", "Only easy problems solved" or "Not practiced recently") |
 
-## 5. Settings and look
+## 5. Practice
+
+With `haoel/leetcode` and `tourist` linked:
 
 | # | Do | Expect |
 |---|---|---|
-| 5.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
-| 5.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
-| 5.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
-| 5.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+| 5.1 | Open **Practice** in the sidebar | **Consistency**, **Attempts and success**, and **LeetCode and Codeforces** |
+| 5.2 | Read **Consistency** | Current and longest streak in days, active days, active weeks "of 52", and a bar per weekday with its count |
+| 5.3 | Read **Attempts and success** | Solve rate, first try, submissions to solve and accepted submissions, all with their counts; **By difficulty** table with Easy, Medium and Hard |
+| 5.4 | Read **Why submissions failed** | Verdicts such as Wrong answer and Time limit exceeded, largest first; no "Partial" |
+| 5.5 | Click a problem in **Still unsolved** | Opens that problem on codeforces.com in a new tab |
+| 5.6 | Read **LeetCode and Codeforces** | A difficulty split for each platform and a topic table with counts and shares on both |
+| 5.7 | Remove the Codeforces account, open **Practice** | Consistency still shows; instead of attempts, "Link Codeforces for attempts and comparison" with a button to Coding accounts |
+| 5.8 | On a new account with nothing linked, open **Practice** | "Nothing to analyze yet" |
 
-## 6. Two users
+## 6. Settings and look
 
 | # | Do | Expect |
 |---|---|---|
-| 6.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
-| 6.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
-| 6.3 | Remove it from the second account | The first account's data doesn't change |
+| 6.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
+| 6.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
+| 6.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
+| 6.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+
+## 7. Two users
+
+| # | Do | Expect |
+|---|---|---|
+| 7.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
+| 7.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
+| 7.3 | Remove it from the second account | The first account's data doesn't change |
 
 ## Known limits (not bugs)
 
 - Only public GitHub repos can be read.
 - Some file names in `haoel/leetcode` can't be matched to a problem (about 8%), so it shows 525 problems, not every file.
+- Attempt and success analysis uses Codeforces only: GitHub repos keep accepted solutions, not failed ones.
+- Codeforces difficulty comes from the problem rating in fixed bands (Easy below 1200, Medium 1200 to 1899, Hard 1900 and up). Unrated problems have no difficulty.
 - Recommendations come from LeetCode only. The model learned from solves up to 2026-08-31, so it never suggests newer problems.
 - **Delete account** is not built yet.
