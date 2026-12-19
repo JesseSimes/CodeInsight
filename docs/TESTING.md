@@ -41,7 +41,7 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 |---|---|---|
 | 2.1 | **Coding accounts**: add `haoel/leetcode` | The button shows it is busy, then the repo shows **synced** and "525 problems · synced *date*". It can take a minute |
 | 2.2 | Add `https://github.com/haoel/leetcode` | "Repository already linked" |
-| 2.3 | Add `codeinsight-test/does-not-exist` | The repo shows **failed** and "Repository not found, private or empty" |
+| 2.3 | Add `codeinsight-test/does-not-exist` | The repo shows **failed** and "Repository not found or private" |
 | 2.4 | Add `https://gitlab.com/haoel/leetcode` | "Enter a GitHub repository as owner/name or its URL" |
 | 2.5 | Press **Sync** on `haoel/leetcode` | Still 525 problems, with a newer sync time |
 | 2.6 | Press **Remove** on the failed repo | It disappears; the other repo stays |
@@ -50,6 +50,7 @@ Manual end-to-end checks for CodeInsight. Each row says what to do and what you 
 | 2.9 | Link `no_such_user_zz9q` | It shows **failed** and "Codeforces handle not found"; remove it |
 | 2.10 | Link `tourist` | **Codeforces: tourist**, **synced**, "3068 problems solved" or more. The Codeforces form disappears: one handle per account |
 | 2.11 | Open **Overview** | **Coding accounts** lists both accounts (GH and CF); **Problems solved** still counts LeetCode only, "from 1 repository" |
+| 2.12 | Turn off Wi-Fi, press **Sync** on `haoel/leetcode`, then turn it back on and sync again | First "Could not reach GitHub, try again in a minute" (not "not found"), then **synced** again |
 
 ## 3. Overview
 

@@ -244,3 +244,18 @@ test("learning path follows prerequisites and marks progress", () => {
     assert.strictEqual(defaultTarget(nodes), "Dynamic Programming")
     assert.strictEqual(defaultTarget(nodes.map(n => ({ ...n, level: "strong" }))), null)
 })
+
+test("git failures get the right message, not always 'not found'", () => {
+    const { gitErrorMessage } = require("../src/services/github")
+    const fail = (stderr, extra = {}) => gitErrorMessage({ code: 128, killed: false, stderr, ...extra })
+    // stderr as real git 2.x prints it (captured on this machine)
+    assert.strictEqual(fail("remote: Repository not found.\nfatal: repository 'https://github.com/haoel/x.git/' not found"), "Repository not found or private")
+    assert.strictEqual(fail("fatal: could not read Username for 'https://github.com': terminal prompts disabled"), "Repository not found or private")
+    assert.strictEqual(fail("fatal: unable to access 'https://github.com/haoel/leetcode.git/': Failed to connect to github.com:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server"),
+        "Could not reach GitHub, try again in a minute")
+    assert.strictEqual(fail("fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com"), "Could not reach GitHub, try again in a minute")
+    assert.strictEqual(fail("fatal: Not a valid object name HEAD"), "Repository is empty")
+    assert.strictEqual(gitErrorMessage({ code: "ENOENT", stderr: "" }), "Git is not installed on the server")
+    assert.strictEqual(gitErrorMessage({ killed: true, signal: "SIGTERM" }), "Repository too large to read")
+    assert.strictEqual(fail("fatal: something new"), "Could not read the repository")
+})
