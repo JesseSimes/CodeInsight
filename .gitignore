@@ -9,3 +9,9 @@ API_KEYS.md
 
 # ML dataset: built locally by server/scripts/build-dataset.js, holds real people's solve histories
 ml-service/data/
+
+# ML environment and trained models: rebuilt locally
+ml-service/.venv/
+ml-service/models/
+ml-service/results/*.progress.json
+__pycache__/

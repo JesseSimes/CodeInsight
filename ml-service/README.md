@@ -87,8 +87,77 @@ The repos are public, but they are real people's histories, so:
 * `attempts` counts commits. LeetHub commits once per accepted submission, so it measures re-solves, not failed attempts.
 * Files whose names the matcher can't map to a problem are dropped (rare for LeetHub repos, which use the exact problem slug).
 
+## Training
+
+Everything trains locally on this laptop (RTX 4050 6 GB, 16 GB RAM). Full numbers: [results/REPORT.md](results/REPORT.md).
+
+### Setup (once)
+
+Use Python 3.12 (`py -3.12`), not 3.15, which is too new for most ML libraries.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install --no-cache-dir numpy pandas pyarrow scipy scikit-learn implicit threadpoolctl
+.venv\Scripts\python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+```
+
+`--no-cache-dir` matters on this machine: pip's cache served numpy files built for Python 3.15 to the 3.12 environment.
+
+### Running
+
+Run from `ml-service/`, one at a time, in this order. The `Capstone/.vscode/launch.json` entries do the same from VS Code's Run and Debug panel.
+
+```powershell
+.venv\Scripts\python train.py --dataset codeforces --only popular rating-popular app-rules itemknn ease als ranker
+.venv\Scripts\python train.py --dataset codeforces --only sasrec --epochs 30
+.venv\Scripts\python train.py --dataset leethub --only popular app-rules itemknn ease als ranker
+.venv\Scripts\python train.py --dataset leethub --only sasrec --epochs 60
+.venv\Scripts\python train.py --dataset leethub --only ranker+sasrec
+.venv\Scripts\python train.py --dataset codeforces --only ranker+sasrec
+.venv\Scripts\python report.py
+.venv\Scripts\python -m unittest discover tests
+```
+
+`ranker+sasrec` reuses the SASRec settings that the `sasrec` run saved, so it must come after it. On Codeforces, SASRec takes about an hour and ranker+sasrec about 45 minutes; everything else takes minutes.
+
+- Stopping is safe: each setting's validation score is saved to `results/<dataset>.progress.json` as it finishes, and a rerun skips finished settings. A setting stopped halfway starts over.
+- Keep the laptop plugged in and awake. Sleep pauses training.
+- Don't run two GPU jobs at once. On Windows, CUDA memory beyond the 6 GB GPU spills into system RAM and slows training about 6x instead of failing.
+
+### How models are compared
+
+- **Time split, not random.** The test cutoff is where the last 10% of all solves begin. Models learn only from solves before it, and must predict each user's next 5 problems after it. A validation cutoff, the same rule applied inside the training data, is used to choose every setting; the test cutoff is used once per model.
+- **New problems are left out of the targets.** On Codeforces 62% of next solves are on problems released after the cutoff (new contests), which no model can know; the report says so.
+- **Metrics:** Recall@10 (share of the next 5 in the top 10) and NDCG@10 (the same, with credit for ranking them higher). Problems a user already solved are never recommended.
+
+### Models
+
+| Name | What it is |
+|---|---|
+| `popular`, `rating-popular`, `app-rules` | Baselines: most solved (all time or recent), recent near your rating (Codeforces), and CodeInsight's current rule-based recommendations, ported from `server/src/services/insights.js` |
+| `itemknn`, `ease`, `als` | Collaborative models: item similarity, EASE (Steck 2019) and implicit ALS |
+| `sasrec` | SASRec (Kang & McAuley 2018): a 2-layer transformer over each user's solves in order, trained with full cross-entropy on the GPU |
+| `ranker` | Two-stage: popularity, EASE and rating-matched popularity propose ~600 candidates; gradient-boosted trees rank them using popularity windows, problem age, rating gap, co-solve scores, topic affinity and user activity. Trained on the validation period's outcomes, so it never sees a test target |
+| `ranker+sasrec` | The ranker with SASRec's predictions as one more candidate source and feature |
+
+### Results
+
+| | Codeforces (9,529 test users) | LeetHub (245 test users) |
+|---|---|---|
+| Best model | Ranker + SASRec: NDCG@10 **0.159**, Recall@10 0.184 | SASRec: NDCG@10 **0.105**, Recall@10 0.115 |
+| Best baseline | Popular near your rating: 0.074 | Popular: 0.063 |
+| Improvement | **+115%** | **+68%** |
+| CodeInsight's current rules | 0.002 | 0.003 |
+
+What the results say:
+
+- **Recency matters more than co-solves.** On Codeforces most people solve problems from recent contests, so "popular this month at your rating" beats every classic collaborative model. Models only win once they combine that with learned signals (the ranker) or learn from the order of solves (SASRec).
+- **Order matters.** SASRec, which reads solves in sequence, is the best single model on both datasets; on LeetCode, where people often work through curated lists, it is the best overall.
+- **The current rules answer a different question.** They recommend what you should practise (weak topics), not what you will solve next, so they score near zero here by design. A learned model can rank inside those weak topics; that is the natural next step.
+- **LeetHub is small.** With 245 test users, differences under about 0.01 NDCG are noise (Ranker + SASRec vs SASRec there).
+
 ## Next steps
 
-1. **Evaluation**: hold out each user's last solves, and score recommenders with Recall@10 and NDCG against two baselines: most popular problems and the app's current rule-based recommendations.
-2. **Models**: Neo4j Graph Data Science link prediction, matrix factorization (implicit ALS or LightFM), and possibly a sequence model.
-3. **Service**: a FastAPI app here that serves the best model to the Node API, which falls back to the rules if it is down.
+1. **Serve the model:** a FastAPI app here that loads the saved model from `models/` and returns recommendations to the Node API, which falls back to the rules if it is down.
+2. **Combine with the knowledge graph:** rank problems inside the learn-next topics with the learned model, so recommendations are both useful (weak topics) and likely to be solved.
+3. **Map Codeforces tags to the LeetCode topic tree**, so the Codeforces-trained ranker can serve LeetCode users.

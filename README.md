@@ -272,9 +272,10 @@ CodeInsight/
 
 ### Stage 3: ML intelligence
 
-* [x] Dataset of solve histories from public LeetHub repos ([ml-service/README.md](ml-service/README.md))
-* [ ] Evaluation setup and baselines
-* [ ] Feature engineering
+* [x] Datasets: 17.6M Codeforces submissions, plus 1,000 users' LeetCode histories from public LeetHub repos ([ml-service/README.md](ml-service/README.md))
+* [x] Evaluation setup and baselines (time split, Recall@10 and NDCG@10)
+* [x] Next-problem recommender trained locally: two-stage ranker + SASRec, +115% over the best baseline on Codeforces ([results](ml-service/results/REPORT.md))
+* [x] Feature engineering
 * [ ] Skill profiling and clustering
 * [ ] Weakness pattern detection
 * [ ] Difficulty prediction
