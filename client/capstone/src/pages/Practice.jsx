@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DifficultyBar } from '../components/Charts'
 import Link from '../components/Link'
+import MeterList from '../components/MeterList'
 import PageHeader from '../components/PageHeader'
 import StatTile from '../components/StatTile'
 import Alert from '../components/ui/Alert'
@@ -9,33 +10,11 @@ import Panel from '../components/ui/Panel'
 import { buttonClass } from '../components/ui/buttonClass'
 import { fetchPractice } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { codeforcesUrl, verdictLabel } from '../lib/format'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`
-// WRONG_ANSWER -> Wrong answer
-const verdictLabel = (v) => v.charAt(0) + v.slice(1).toLowerCase().replaceAll('_', ' ')
-// "1234A1" -> its problem page
-const problemUrl = (id) => {
-  const [, contest, index] = id.match(/^(\d+)(.+)$/)
-  return `https://codeforces.com/problemset/problem/${contest}/${index}`
-}
-
-// Rows with a bar for their share of the largest value; the numbers are in the text.
-function MeterList({ rows }) {
-  const top = Math.max(1, ...rows.map((r) => r.value))
-  return (
-    <ul className="platform-list" role="list">
-      {rows.map((r) => (
-        <li key={r.label} className="platform-row meter-row">
-          <span className="platform-name">{r.label}</span>
-          <span className="meter" aria-hidden="true"><span style={{ width: `${(r.value / top) * 100}%` }} /></span>
-          <span className="platform-side platform-meta">{r.detail ?? r.value}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 function Consistency({ c }) {
   return (
@@ -107,7 +86,7 @@ function Attempts({ cf }) {
                 <li key={p.id} className="platform-row">
                   <span className="platform-mono" aria-hidden="true">CF</span>
                   <span>
-                    <a className="text-link platform-name" href={problemUrl(p.id)} target="_blank" rel="noreferrer">{p.name}</a>
+                    <a className="text-link platform-name" href={codeforcesUrl(p.id)} target="_blank" rel="noreferrer">{p.name}</a>
                     <span className="platform-meta" style={{ display: 'block' }}>{p.id}{p.rating ? ` · rated ${p.rating}` : ''}</span>
                   </span>
                   <span className="platform-side platform-meta">{p.attempts} failed</span>

@@ -1,5 +1,5 @@
 const { run } = require("../config/neo4j")
-const { modelPicks, rulePicks } = require("./recommend")
+const { modelPicks, rulePicks, skillAnalysis } = require("./recommend")
 const { consistency, attemptStats, comparePlatforms } = require("./practice")
 
 const WEIGHT = { Easy: 1, Medium: 2, Hard: 3 }
@@ -118,10 +118,7 @@ const getPractice = async (userId) => {
     const [lcDates, cfRows, { topics, difficulty }] = await Promise.all([
         run(`MATCH (:User {id: $userId})-[r:SOLVED]->(p:Problem) WHERE r.solvedAt IS NOT NULL
             WITH p, min(datetime(r.solvedAt)) AS at RETURN toString(at) AS at`, { userId }),
-        run(`MATCH (:User {id: $userId})-[r:CF_TRIED]->(p:CFProblem)
-            OPTIONAL MATCH (p)-[:TAGGED]->(t:Topic)
-            RETURN p.id AS id, p.name AS name, p.rating AS rating, p.difficulty AS difficulty,
-                r.firstAt AS firstAt, r.solvedAt AS solvedAt, r.failed AS failed, collect(t.name) AS topics`, { userId }),
+        codeforcesRows(userId),
         topicTotals(userId),
     ])
     const dates = [...lcDates.map(d => d.at), ...cfRows.filter(r => r.solvedAt).map(r => r.solvedAt)]
@@ -130,6 +127,28 @@ const getPractice = async (userId) => {
         codeforces: cfRows.length ? attemptStats(cfRows) : null,
         comparison: cfRows.length ? comparePlatforms(topics, difficulty, cfRows) : null,
     }
+}
+
+const codeforcesRows = (userId) => run(`MATCH (:User {id: $userId})-[r:CF_TRIED]->(p:CFProblem)
+    OPTIONAL MATCH (p)-[:TAGGED]->(t:Topic)
+    RETURN p.id AS id, p.name AS name, p.rating AS rating, p.difficulty AS difficulty,
+        r.firstAt AS firstAt, r.solvedAt AS solvedAt, r.failed AS failed, collect(t.name) AS topics`, { userId })
+
+// Stage 3, from the ML service: skill profile (both platforms), weakness patterns and difficulty
+// prediction (Codeforces). null when the service is down or has no skill models.
+const getSkills = async (userId) => {
+    const [cfRows, { topics, difficulty }] = await Promise.all([codeforcesRows(userId), topicTotals(userId)])
+    const solved = cfRows.filter(r => r.solvedAt)
+    const topicCounts = Object.fromEntries(topics.map(t => [t.topic, t.easy + t.medium + t.hard]))
+    for (const name of solved.flatMap(r => r.topics)) topicCounts[name] = (topicCounts[name] || 0) + 1
+    const difficultyCounts = { ...difficulty }
+    for (const r of solved) if (r.difficulty) difficultyCounts[r.difficulty] += 1
+    const result = await skillAnalysis({ codeforces: cfRows, topics: topicCounts, difficulty: difficultyCounts })
+    if (!result) return null
+    // Names for the unsolved problems the model scored.
+    const names = Object.fromEntries(cfRows.map(r => [r.id, r.name]))
+    result.prediction?.unsolved.forEach(u => { u.name = names[u.id] })
+    return { ...result, hasCodeforces: cfRows.length > 0 }
 }
 
 // LeetCode solves per topic and per difficulty, each problem once.
@@ -163,4 +182,4 @@ const nextProblems = async (userId, focus) => {
         : { source: "rules", problems: rulePicks(focus).slice(0, 10) }
 }
 
-module.exports = { buildInsights, getInsights, getPractice }
+module.exports = { buildInsights, getInsights, getPractice, getSkills }

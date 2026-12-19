@@ -88,22 +88,35 @@ With `haoel/leetcode` and `tourist` linked:
 | 5.7 | Remove the Codeforces account, open **Practice** | Consistency still shows; instead of attempts, "Link Codeforces for attempts and comparison" with a button to Coding accounts |
 | 5.8 | On a new account with nothing linked, open **Practice** | "Nothing to analyze yet" |
 
-## 6. Settings and look
+## 6. Skills
+
+Needs the ML service (setup step 2). With `haoel/leetcode` and `tourist` linked:
 
 | # | Do | Expect |
 |---|---|---|
-| 6.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
-| 6.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
-| 6.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
-| 6.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+| 6.1 | Open **Skills** in the sidebar | **Skill profile**, **Weakness patterns** and **Difficulty prediction**; it can take a few seconds for a long Codeforces history |
+| 6.2 | Read **Skill profile** | A group name (two topics and a difficulty), how many users share it, topics above and below typical with both percentages, and a difficulty mix table |
+| 6.3 | Read **Weakness patterns** | Up to 5 rows such as "Time limit exceeded on Two Pointers", each with a multiple (like 2.8×), the count and the typical count; or "No unusual failure patterns" |
+| 6.4 | Read **Difficulty prediction** | A stretch rating, a chance for every 200 rating points that falls as the rating rises, and your unsolved problems with a chance each, highest first |
+| 6.5 | Remove the Codeforces account, open **Skills** | The profile still shows (from LeetCode); patterns and prediction ask you to link Codeforces |
+| 6.6 | Stop the ML service, reload **Skills** | "The ML service is not running" |
 
-## 7. Two users
+## 7. Settings and look
 
 | # | Do | Expect |
 |---|---|---|
-| 7.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
-| 7.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
-| 7.3 | Remove it from the second account | The first account's data doesn't change |
+| 7.1 | Open **Settings** | Your name and email; **Delete account** is disabled |
+| 7.2 | Switch the theme (moon or sun button), reload | The theme stays as chosen |
+| 7.3 | Make the window phone-sized | The sidebar becomes a menu button; the drawer opens and closes, also with Escape |
+| 7.4 | Use the app with only the keyboard (Tab, Enter, Escape) | Every link and button can be reached and has a visible focus ring |
+
+## 8. Two users
+
+| # | Do | Expect |
+|---|---|---|
+| 8.1 | Create a second account and open Overview | **Getting started**, none of the first account's repos or data |
+| 8.2 | Link `haoel/leetcode` on the second account too | Synced; the first account still has it as well |
+| 8.3 | Remove it from the second account | The first account's data doesn't change |
 
 ## Known limits (not bugs)
 
@@ -111,5 +124,6 @@ With `haoel/leetcode` and `tourist` linked:
 - Some file names in `haoel/leetcode` can't be matched to a problem (about 8%), so it shows 525 problems, not every file.
 - Attempt and success analysis uses Codeforces only: GitHub repos keep accepted solutions, not failed ones.
 - Codeforces difficulty comes from the problem rating in fixed bands (Easy below 1200, Medium 1200 to 1899, Hard 1900 and up). Unrated problems have no difficulty.
-- Recommendations come from LeetCode only. The model learned from solves up to 2026-08-31, so it never suggests newer problems.
+- Recommendations come from LeetCode only.
+- Weakness patterns and difficulty prediction use Codeforces only. A profile from LeetCode alone compares LeetCode's own difficulty labels with the Codeforces rating bands, so its difficulty mix is approximate. The model learned from solves up to 2026-08-31, so it never suggests newer problems.
 - **Delete account** is not built yet.

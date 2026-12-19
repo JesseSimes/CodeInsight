@@ -7,6 +7,7 @@ const {
     removeRepoController,
     insightsController,
     practiceController,
+    skillsController,
 } = require('../controller/insight.controller')
 const authMiddleware = require("../middleware/user.middleware")
 
@@ -18,5 +19,6 @@ router.post("/repos/:id/sync", syncRepoController)
 router.delete("/repos/:id", removeRepoController)
 router.get("/insights", insightsController)
 router.get("/practice", practiceController)
+router.get("/skills", skillsController)
 
 module.exports = router

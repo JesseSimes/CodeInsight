@@ -21,10 +21,28 @@ const modelPicks = async (solved, k = 30, url = ML_URL) => {
     }
 }
 
+// Stage 3 analysis (POST /skills), or null if the service is down or has no skill models.
+const skillAnalysis = async (payload, url = ML_URL) => {
+    if (!url) return null
+    try {
+        const res = await fetch(`${url}/skills`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(10_000), // a long Codeforces history takes a few seconds
+        })
+        if (!res.ok) throw new Error(`ML service answered ${res.status}`)
+        return await res.json()
+    } catch (error) {
+        console.log("ML skill analysis unavailable:", error.message)
+        return null
+    }
+}
+
 // The rule picks, one list: the focus topics' problems in order, each problem once.
 const rulePicks = (focus) => {
     const seen = new Set()
     return focus.flatMap(f => f.problems).filter(p => !seen.has(p.slug) && seen.add(p.slug))
 }
 
-module.exports = { modelPicks, rulePicks }
+module.exports = { modelPicks, rulePicks, skillAnalysis }

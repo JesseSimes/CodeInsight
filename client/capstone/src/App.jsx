@@ -6,6 +6,7 @@ import { useRouter } from './lib/router'
 import Accounts from './pages/Accounts'
 import Analytics from './pages/Analytics'
 import Practice from './pages/Practice'
+import Skills from './pages/Skills'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/login'
 import NotFound from './pages/NotFound'
@@ -20,6 +21,7 @@ const APP_ROUTES = {
   '/dashboard': { component: Dashboard, title: 'Overview' },
   '/analytics': { component: Analytics, title: 'Analytics' },
   '/practice': { component: Practice, title: 'Practice' },
+  '/skills': { component: Skills, title: 'Skills' },
   '/accounts': { component: Accounts, title: 'Coding accounts' },
   '/settings': { component: Settings, title: 'Settings' },
 }

@@ -1,7 +1,7 @@
 const Repo = require("../models/repo.models")
 const { parseRepoUrl } = require("../services/github")
 const { syncRepo, unlinkRepo } = require("../services/sync")
-const { getInsights, getPractice } = require("../services/insights")
+const { getInsights, getPractice, getSkills } = require("../services/insights")
 const { HANDLE, syncCodeforces, unlinkCodeforces } = require("../services/codeforces")
 
 const sync = async (repo, userId) => {
@@ -96,8 +96,18 @@ const practiceController = async (req, res) => {
     }
 }
 
+const skillsController = async (req, res) => {
+    try {
+        res.status(200).json({ data: await getSkills(req.user.id) })
+    } catch (error) {
+        console.log("Internal server error", error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+}
+
 module.exports = {
     practiceController,
+    skillsController,
     listReposController,
     addRepoController,
     syncRepoController,

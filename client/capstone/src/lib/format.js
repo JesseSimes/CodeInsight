@@ -22,3 +22,12 @@ export function formatIssuedAt(iat) {
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// WRONG_ANSWER -> Wrong answer
+export const verdictLabel = (v) => v.charAt(0) + v.slice(1).toLowerCase().replaceAll('_', ' ')
+
+// "1234A1" -> its Codeforces problem page
+export function codeforcesUrl(id) {
+  const [, contest, index] = id.match(/^(\d+)(.+)$/)
+  return `https://codeforces.com/problemset/problem/${contest}/${index}`
+}
