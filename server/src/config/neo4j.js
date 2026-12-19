@@ -16,6 +16,7 @@ const connectGraph = async () => {
         await run("CREATE CONSTRAINT IF NOT EXISTS FOR (p:Problem) REQUIRE p.slug IS UNIQUE")
         await run("CREATE CONSTRAINT IF NOT EXISTS FOR (t:Topic) REQUIRE t.name IS UNIQUE")
         await run("CREATE CONSTRAINT IF NOT EXISTS FOR (u:User) REQUIRE u.id IS UNIQUE")
+        await run("CREATE CONSTRAINT IF NOT EXISTS FOR (p:CFProblem) REQUIRE p.id IS UNIQUE")
         await run(`UNWIND $pairs AS pair
             MERGE (a:Topic {name: pair[0]}) MERGE (b:Topic {name: pair[1]})
             MERGE (a)-[:PREREQUISITE_OF]->(b)`, { pairs: PREREQUISITES })

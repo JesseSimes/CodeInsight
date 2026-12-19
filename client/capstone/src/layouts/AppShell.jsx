@@ -10,6 +10,7 @@ import { initials } from '../lib/format'
 const APP_NAV = [
   { to: '/dashboard', label: 'Overview' },
   { to: '/analytics', label: 'Analytics' },
+  { to: '/practice', label: 'Practice' },
   { to: '/accounts', label: 'Coding accounts' },
   { to: '/settings', label: 'Settings' },
 ]

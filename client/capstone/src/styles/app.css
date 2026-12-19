@@ -1111,3 +1111,40 @@
 .tree-panel {
   min-width: 0;
 }
+
+/* ---------- Practice ---------- */
+/* Label, bar, number: the bar takes the room between them. */
+.meter-row {
+  grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) auto;
+}
+
+.meter-row .meter {
+  margin-top: 0;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--s-3) var(--s-2);
+  border-top: 1px solid var(--border);
+  text-align: right;
+}
+
+.data-table thead th {
+  border-top: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.data-table th[scope="row"],
+.data-table thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+}

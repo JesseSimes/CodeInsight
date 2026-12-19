@@ -143,3 +143,55 @@ test("model picks come from the ML service, and null when it is down", async () 
     const p = (slug) => ({ slug, title: slug, difficulty: "Easy" })
     assert.deepStrictEqual(rulePicks([{ problems: [p("a"), p("b")] }, { problems: [p("b"), p("c")] }]).map(x => x.slug), ["a", "b", "c"])
 })
+
+test("codeforces submissions become one row per problem, counting failures before the first accept", () => {
+    const { summarize, difficultyOf } = require("../src/services/codeforces")
+    const sub = (t, index, verdict, extra = {}) => ({ creationTimeSeconds: t, verdict, problem: { contestId: 1, index, name: index, rating: 1500, tags: ["dp", "constructive algorithms"], ...extra } })
+    const rows = summarize([
+        sub(30, "A", "OK"), sub(10, "A", "WRONG_ANSWER"), sub(20, "A", "TIME_LIMIT_EXCEEDED"),
+        sub(40, "A", "WRONG_ANSWER"), // after the accept: ignored
+        sub(50, "B", "WRONG_ANSWER"), sub(60, "B", "SKIPPED"), sub(70, "B", "TESTING"), sub(75, "B", "PARTIAL"),
+        sub(76, "C", "PARTIAL"), // a marathon problem: never a row
+        { creationTimeSeconds: 80, verdict: "OK", problem: { index: "A", name: "no contest" } },
+    ])
+    assert.deepStrictEqual(rows.map(r => [r.id, r.failed, Boolean(r.solvedAt)]),
+        [["1A", ["WRONG_ANSWER", "TIME_LIMIT_EXCEEDED"], true], ["1B", ["WRONG_ANSWER"], false]])
+    assert.deepStrictEqual(rows[0].topics, ["Dynamic Programming"]) // unmapped tags dropped
+    assert.strictEqual(rows[0].firstAt, "1970-01-01T00:00:10.000Z")
+    assert.deepStrictEqual([undefined, 800, 1199, 1200, 1899, 1900].map(difficultyOf), [null, "Easy", "Easy", "Medium", "Medium", "Hard"])
+})
+
+test("consistency counts active days, weeks and streaks", () => {
+    const { consistency } = require("../src/services/practice")
+    const now = Date.parse("2026-12-19T12:00:00Z")
+    const c = consistency(["2026-12-18T23:30:00+05:30", "2026-12-17T08:00:00Z", "2026-12-17T09:00:00Z",
+        "2026-12-10T10:00:00Z", "2026-12-09T10:00:00Z", "2026-12-08T10:00:00Z", "2026-12-07T10:00:00Z", "2020-01-01T10:00:00Z"], now)
+    assert.deepStrictEqual(c, { activeDays: 6, activeWeeks: 2, currentStreak: 2, longestStreak: 4,
+        weekdays: [1, 1, 2, 3, 1, 0, 0] }) // 7th Mon, 8th Tue, 9th + 1 Jan 2020 Wed, 10th + 17th x2 Thu, 18th Fri
+    assert.strictEqual(consistency(["2026-12-16T10:00:00Z"], now).currentStreak, 0) // last solve 3 days ago
+    assert.deepStrictEqual(consistency([], now), { activeDays: 0, activeWeeks: 0, currentStreak: 0, longestStreak: 0, weekdays: [0, 0, 0, 0, 0, 0, 0] })
+})
+
+test("attempt stats and platform comparison", () => {
+    const { attemptStats, comparePlatforms } = require("../src/services/practice")
+    const row = (id, difficulty, topics, failed, solved) => ({ id, name: id, rating: 1000, difficulty, topics, failed, firstAt: "2026-01-01", solvedAt: solved ? "2026-01-02" : null })
+    const rows = [
+        row("1A", "Easy", ["Math"], [], true),
+        row("1B", "Easy", ["Math"], ["WRONG_ANSWER", "WRONG_ANSWER"], true),
+        row("1C", "Hard", ["Math", "Greedy"], ["TIME_LIMIT_EXCEEDED"], false),
+        row("1D", "Medium", ["Greedy"], ["WRONG_ANSWER", "WRONG_ANSWER", "WRONG_ANSWER"], false),
+    ]
+    const a = attemptStats(rows)
+    assert.deepStrictEqual([a.tried, a.solved, a.firstTry, a.attempts, a.submissions], [4, 2, 1, 2, 8])
+    assert.deepStrictEqual(a.verdicts, [{ verdict: "WRONG_ANSWER", count: 5 }, { verdict: "TIME_LIMIT_EXCEEDED", count: 1 }])
+    assert.deepStrictEqual(a.byDifficulty[0], { difficulty: "Easy", tried: 2, solved: 2, firstTry: 1, attempts: 2 })
+    assert.deepStrictEqual(a.byDifficulty[2], { difficulty: "Hard", tried: 1, solved: 0, firstTry: 0, attempts: null })
+    assert.deepStrictEqual(a.hardestTopics.map(t => t.topic), ["Math"]) // Greedy has only 2 tries
+    assert.deepStrictEqual(a.unsolved.map(u => [u.id, u.attempts]), [["1D", 3], ["1C", 1]])
+
+    const c = comparePlatforms([{ topic: "Math", easy: 3, medium: 1, hard: 0 }, { topic: "Array", easy: 5, medium: 0, hard: 0 }],
+        { Easy: 6, Medium: 1, Hard: 0 }, rows)
+    assert.deepStrictEqual(c.solved, { leetcode: 7, codeforces: 2 })
+    assert.deepStrictEqual(c.difficulty.codeforces, { Easy: 2, Medium: 0, Hard: 0 })
+    assert.deepStrictEqual(c.topics, [{ topic: "Math", leetcode: 4, codeforces: 2 }, { topic: "Array", leetcode: 5, codeforces: 0 }].sort((x, y) => (y.leetcode + y.codeforces) - (x.leetcode + x.codeforces)))
+})
